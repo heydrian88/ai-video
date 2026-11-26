@@ -1,0 +1,2375 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FRAMEFORGE AI — Next-Gen Video Generation Studio</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#07080c',
+              900: '#0c0e14',
+              850: '#11141d',
+              800: '#171b26',
+              700: '#222838',
+            },
+            forge: {
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              accent: '#06b6d4',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom subtle scrollbars for dark studio UI */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #222838;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    /* Animated subtle grid background for viewport stage */
+    .stage-grid {
+      background-image: 
+        radial-gradient(circle at center, rgba(99, 102, 241, 0.08) 0%, transparent 70%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
+    }
+
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #222838;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #6366f1;
+      border: 2px solid #e0e7ff;
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      box-shadow: 0 0 10px rgba(99, 102, 241, 0.6);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+    .animate-pulse-glow {
+      animation: pulseGlow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="bg-obsidian-950 text-slate-200 font-sans antialiased min-h-screen flex flex-col selection:bg-forge-500 selection:text-white">
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="bg-obsidian-900/90 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-30 px-4 lg:px-6 py-3">
+    <div class="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-forge-500 via-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-forge-500/25">
+          <i class="fa-solid fa-film text-white text-base"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold tracking-wider text-white text-base sm:text-lg">FRAMEFORGE <span class="text-transparent bg-clip-text bg-gradient-to-r from-forge-400 to-cyan-400">AI</span></span>
+            <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-forge-500/15 text-forge-400 border border-forge-500/30">Studio v2.4</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Asynchronous Neural Video Synthesis Engine</p>
+        </div>
+      </div>
+
+      <!-- Center / Right Controls: Provider Selector & API Status Badge -->
+      <div class="flex items-center gap-2.5 sm:gap-4 flex-wrap">
+        
+        <!-- API Provider Selector -->
+        <div class="flex items-center bg-obsidian-800 border border-slate-700/80 rounded-xl px-2.5 py-1.5">
+          <label for="providerSelect" class="text-xs text-slate-400 mr-2 hidden md:inline">Provider:</label>
+          <i class="fa-solid fa-server text-forge-400 text-xs mr-2"></i>
+          <select id="providerSelect" class="bg-transparent text-xs sm:text-sm font-medium text-slate-100 focus:outline-none cursor-pointer pr-1">
+            <option value="fal" class="bg-obsidian-800 text-slate-100">fal.ai Queue API</option>
+            <option value="replicate" class="bg-obsidian-800 text-slate-100">Replicate Predictions</option>
+            <option value="gemini" class="bg-obsidian-800 text-slate-100">Gemini Omni 1.2 Flash</option>
+          </select>
+        </div>
+
+        <!-- Simulated Credit Balance / Mode Badge Button -->
+        <button id="openApiModalBtn" type="button" class="flex items-center gap-2.5 bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700/80 hover:border-forge-500/50 transition-all rounded-xl px-3 py-1.5 text-left group">
+          <span id="modeStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]"></span>
+          <div class="flex flex-col">
+            <div class="flex items-center gap-1.5">
+              <span id="modeStatusText" class="text-xs font-semibold text-amber-300">Demo Simulation</span>
+              <i class="fa-solid fa-key text-[10px] text-slate-400 group-hover:text-forge-400 transition-colors"></i>
+            </div>
+            <span class="text-[11px] font-mono text-slate-400">Balance: <strong id="creditBalanceDisplay" class="text-slate-200">$25.00</strong></span>
+          </div>
+        </button>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Layout (Responsive 3-Pane Studio) -->
+  <main class="flex-1 max-w-[1800px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-4 p-3 lg:p-4">
+
+    <!-- LEFT CONTROL PANEL (4 Columns on Desktop) -->
+    <section class="lg:col-span-4 xl:col-span-3 bg-obsidian-900 border border-slate-800/90 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-xl h-fit lg:sticky lg:top-[76px]">
+      
+      <!-- Mode Tabs: Concept Stills (Step 1), Text-to-Video, Image-to-Video -->
+      <div class="grid grid-cols-3 gap-1 bg-obsidian-950 p-1 rounded-xl border border-slate-800/80">
+        <button id="tabConceptStills" type="button" class="mode-tab py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 relative">
+          <span class="text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">Step 1</span>
+          <span class="flex items-center gap-1"><i class="fa-solid fa-camera-retro text-[11px]"></i>Stills</span>
+        </button>
+        <button id="tabTextToVideo" type="button" class="mode-tab active py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 bg-forge-600 text-white shadow-md shadow-forge-600/20">
+          <span class="text-[9px] font-mono uppercase tracking-wider opacity-75">Step 2A</span>
+          <span class="flex items-center gap-1"><i class="fa-solid fa-align-left text-[11px]"></i>Text2Vid</span>
+        </button>
+        <button id="tabImageToVideo" type="button" class="mode-tab py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200">
+          <span class="text-[9px] font-mono uppercase tracking-wider opacity-75">Step 2B</span>
+          <span class="flex items-center gap-1"><i class="fa-regular fa-image text-[11px]"></i>Img2Vid</span>
+        </button>
+      </div>
+
+      <!-- Custom Character Locker Panel -->
+      <div class="bg-obsidian-950/90 border border-slate-800/90 rounded-xl p-3 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <i class="fa-solid fa-user-astronaut text-forge-400 text-xs"></i>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Character Locker</span>
+          </div>
+          <button id="openNewCharModalBtn" type="button" class="text-[11px] font-semibold text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 px-2 py-0.5 rounded-lg transition-all flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-plus text-[10px]"></i> New
+          </button>
+        </div>
+
+        <!-- Character Avatar Chips Strip -->
+        <div id="characterLockerStrip" class="flex items-center gap-2 overflow-x-auto pb-1">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <!-- Active Character Lock Banner -->
+        <div id="activeCharBanner" class="hidden items-center justify-between bg-forge-500/10 border border-forge-500/30 rounded-lg px-2.5 py-1.5 text-[11px]">
+          <div class="flex items-center gap-2 truncate">
+            <i class="fa-solid fa-lock text-forge-400 text-[10px]"></i>
+            <span class="text-slate-200 truncate">Locked: <strong id="activeCharName" class="text-white">Maya</strong></span>
+          </div>
+          <button id="unlockCharBtn" type="button" class="text-slate-400 hover:text-rose-400 ml-2 text-[10px] font-mono underline cursor-pointer">Unlock</button>
+        </div>
+      </div>
+
+      <!-- CONCEPT STILLS STUDIO: Reference Photo Upload Dropzone -->
+      <div id="conceptStillsUploadContainer" class="hidden flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-semibold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-image"></i> Reference Photo
+          </label>
+          <div class="flex items-center gap-2">
+            <button id="useCharPhotoForStillBtn" type="button" class="hidden text-[10px] font-semibold text-forge-300 hover:text-white bg-forge-500/15 border border-forge-500/30 px-2 py-0.5 rounded transition-colors cursor-pointer">
+              Use Locked Char
+            </button>
+            <button id="clearStillRefBtn" type="button" class="hidden text-[11px] text-rose-400 hover:text-rose-300 transition-colors cursor-pointer">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="stillDropZone" class="relative border-2 border-dashed border-cyan-500/40 hover:border-cyan-400 bg-obsidian-950/80 rounded-xl p-3.5 text-center cursor-pointer transition-all group overflow-hidden min-h-[124px] flex flex-col items-center justify-center">
+          <input id="stillFileInput" type="file" accept="image/png, image/jpeg, image/webp" class="hidden" />
+          <div id="stillUploadPlaceholder" class="flex flex-col items-center gap-1.5 pointer-events-none">
+            <div class="w-9 h-9 rounded-full bg-cyan-500/10 group-hover:bg-cyan-500/20 flex items-center justify-center text-cyan-400 transition-colors">
+              <i class="fa-solid fa-camera text-base"></i>
+            </div>
+            <p class="text-xs font-medium text-slate-200">Drop selfie, sketch, or product photo</p>
+            <p class="text-[10px] text-slate-500">Optional • Transforms photo into cinematic concept stills</p>
+          </div>
+          <img id="stillRefPreview" src="" alt="Concept Reference" class="hidden w-full h-32 object-cover rounded-lg" />
+          <span id="stillRefMeta" class="hidden absolute bottom-2 left-2 text-[10px] font-mono bg-black/80 text-cyan-300 px-2 py-0.5 rounded border border-cyan-500/30"></span>
+        </div>
+      </div>
+
+      <!-- Image-to-Video Drag & Drop Frame Uploader (Hidden by default) -->
+      <div id="imageUploadContainer" class="hidden flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Starting Keyframe</label>
+          <button id="clearImageBtn" type="button" class="hidden text-xs text-rose-400 hover:text-rose-300 transition-colors">
+            <i class="fa-solid fa-xmark mr-1"></i>Remove
+          </button>
+        </div>
+        
+        <div id="dropZone" class="relative border-2 border-dashed border-slate-700 hover:border-forge-500 bg-obsidian-950/70 rounded-xl p-4 text-center cursor-pointer transition-all group overflow-hidden min-h-[120px] flex flex-col items-center justify-center">
+          <input id="imageFileInput" type="file" accept="image/png, image/jpeg, image/webp" class="hidden" />
+          
+          <!-- Default Upload Placeholder -->
+          <div id="uploadPlaceholder" class="flex flex-col items-center gap-2 pointer-events-none">
+            <div class="w-9 h-9 rounded-full bg-obsidian-800 group-hover:bg-forge-500/20 flex items-center justify-center text-slate-400 group-hover:text-forge-400 transition-colors">
+              <i class="fa-solid fa-cloud-arrow-up text-base"></i>
+            </div>
+            <p class="text-xs font-medium text-slate-300">Drop starting frame or <span class="text-forge-400 underline">browse</span></p>
+            <p class="text-[11px] text-slate-500">PNG, JPG, WEBP up to 10MB</p>
+          </div>
+
+          <!-- Uploaded Image Preview -->
+          <img id="imagePreview" src="" alt="Starting Frame Preview" class="hidden w-full h-32 object-cover rounded-lg" />
+        </div>
+      </div>
+
+      <!-- CONCEPT STILLS: Image Model Selector (Shown only in Concept Stills mode) -->
+      <div id="stillModelContainer" class="hidden flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+          <label for="stillModelSelect" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Concept Image Model</label>
+          <span id="stillRateBadge" class="text-[11px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-md">$0.08 / still</span>
+        </div>
+        <div class="relative">
+          <select id="stillModelSelect" class="w-full appearance-none bg-obsidian-800 border border-slate-700 hover:border-slate-600 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-white focus:outline-none transition-colors cursor-pointer">
+            <option value="nano-banana-2" data-rate="0.08" data-fal-endpoint="fal-ai/nano-banana-2/edit">Nano Banana 2 (Gemini 3.1 Flash Image)</option>
+            <option value="flux-3-edit" data-rate="0.05" data-fal-endpoint="fal-ai/flux-pro/kontext">FLUX.3 Edit Image (Precision Style)</option>
+            <option value="flux-2-pro" data-rate="0.06" data-fal-endpoint="fal-ai/flux-pro/v1.1">FLUX.2 Pro (32B Photorealism)</option>
+            <option value="flux-1-dev" data-rate="0.03" data-fal-endpoint="fal-ai/flux/dev/image-to-image">FLUX.1 Dev Img2Img (Fast Concept)</option>
+          </select>
+          <i class="fa-solid fa-chevron-down text-xs text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
+      </div>
+
+      <!-- VIDEO: Model Selector Dropdown with Dynamic Per-Second Cost -->
+      <div id="videoModelContainer" class="flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+          <label for="modelSelect" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Synthesis Model</label>
+          <span id="ratePerSecBadge" class="text-[11px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-md">$0.08 / sec</span>
+        </div>
+        <div class="relative">
+          <select id="modelSelect" class="w-full appearance-none bg-obsidian-800 border border-slate-700 hover:border-slate-600 focus:border-forge-500 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white focus:outline-none transition-colors cursor-pointer">
+            <option value="veo-3.1" data-rate="0.08" data-fal-endpoint="fal-ai/veo3">Veo 3.1 (Cinematic + Audio)</option>
+            <option value="seedance-2.5" data-rate="0.06" data-fal-endpoint="fal-ai/bytedance/seedance/v1/pro/text-to-video">Seedance 2.5 Pro (Fluid Motion)</option>
+            <option value="kling-4-pro" data-rate="0.09" data-fal-endpoint="fal-ai/kling-video/v2/master/text-to-video">Kling 4 Pro (Photorealism)</option>
+            <option value="gemini-omni-1.2" data-rate="0.04" data-fal-endpoint="fal-ai/fast-svd">Gemini Omni 1.2 Flash (Fast)</option>
+            <option value="wan-3.0" data-rate="0.05" data-fal-endpoint="fal-ai/wan-t2v">Wan 3.0 Open-Weights HD</option>
+          </select>
+          <i class="fa-solid fa-chevron-down text-xs text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
+      </div>
+
+      <!-- Prompt Textarea & Quick-Fill Sample Pills -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <label id="promptFieldLabel" for="promptInput" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Visual Prompt</label>
+          <span id="charCount" class="text-[11px] font-mono text-slate-500">0 / 500</span>
+        </div>
+        <textarea id="promptInput" rows="3" maxlength="500" placeholder="Describe camera movement, lighting, subject, and atmosphere in detail..." class="w-full bg-obsidian-950 border border-slate-700/90 focus:border-forge-500 rounded-xl p-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none resize-none transition-colors leading-relaxed"></textarea>
+        
+        <!-- Cinematic Lighting & Lens Style Presets (Shown in Concept Stills Mode) -->
+        <div id="cinematicPresetChips" class="hidden flex-wrap gap-1.5 pt-0.5">
+          <button type="button" class="lens-chip text-[10px] font-medium bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-300 border border-cyan-500/30 rounded-full px-2.5 py-1 transition-all cursor-pointer" data-token="shot on 35mm anamorphic lens, subtle oval bokeh, cinematic color grade">+ 35mm Anamorphic</button>
+          <button type="button" class="lens-chip text-[10px] font-medium bg-amber-950/40 hover:bg-amber-900/50 text-amber-300 border border-amber-500/30 rounded-full px-2.5 py-1 transition-all cursor-pointer" data-token="warm golden hour rim lighting, volumetric sunbeams, natural skin texture">+ Golden Hour Rim Light</button>
+          <button type="button" class="lens-chip text-[10px] font-medium bg-fuchsia-950/40 hover:bg-fuchsia-900/50 text-fuchsia-300 border border-fuchsia-500/30 rounded-full px-2.5 py-1 transition-all cursor-pointer" data-token="cyberpunk neon rain reflections, wet asphalt, moody teal and magenta contrast">+ Cyberpunk Neon Rain</button>
+          <button type="button" class="lens-chip text-[10px] font-medium bg-indigo-950/50 hover:bg-indigo-900/60 text-indigo-300 border border-indigo-500/30 rounded-full px-2.5 py-1 transition-all cursor-pointer" data-token="IMAX 70mm film grain, ultra-sharp photorealistic detail, dramatic depth of field">+ IMAX Film Grain</button>
+          <button type="button" class="lens-chip text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 rounded-full px-2.5 py-1 transition-all cursor-pointer" data-token="high-fashion studio editorial lighting, softbox key light, crisp shadows">+ Studio Editorial</button>
+        </div>
+
+        <!-- Quick-Fill Sample Prompt Pills (Shown in Video Modes) -->
+        <div id="videoSamplePills" class="flex flex-wrap gap-1.5 pt-0.5">
+          <button type="button" class="sample-pill text-[11px] bg-obsidian-800 hover:bg-obsidian-700 text-slate-300 hover:text-white border border-slate-700/80 rounded-full px-2.5 py-1 transition-all flex items-center gap-1" data-prompt="Cinematic tracking shot through neon-lit Cyberpunk Tokyo streets at night during heavy rain, reflections on wet asphalt, volumetric fog, anamorphic lens flare, 35mm film grain">
+            <i class="fa-solid fa-bolt text-cyan-400 text-[10px]"></i> Cyberpunk Tokyo Rain
+          </button>
+          <button type="button" class="sample-pill text-[11px] bg-obsidian-800 hover:bg-obsidian-700 text-slate-300 hover:text-white border border-slate-700/80 rounded-full px-2.5 py-1 transition-all flex items-center gap-1" data-prompt="Sweeping FPV aerial drone shot gliding over a lush emerald tropical island lagoon at golden hour, turquoise crystal-clear waves crashing onto white sand beaches, 4k ultra-detailed">
+            <i class="fa-solid fa-compass text-emerald-400 text-[10px]"></i> Drone Shot Over Tropical Island
+          </button>
+          <button type="button" class="sample-pill text-[11px] bg-obsidian-800 hover:bg-obsidian-700 text-slate-300 hover:text-white border border-slate-700/80 rounded-full px-2.5 py-1 transition-all flex items-center gap-1" data-prompt="Sleek commercial macro product showcase of a matte-black titanium smartwatch rotating on a dark obsidian pedestal, dramatic rim lighting, floating water droplets in slow motion">
+            <i class="fa-solid fa-cube text-forge-400 text-[10px]"></i> Product Showcase Studio
+          </button>
+        </div>
+      </div>
+
+      <!-- CONCEPT STILLS: Transformation / Reference Strength Slider -->
+      <div id="stillStrengthContainer" class="hidden flex-col gap-1.5 bg-obsidian-850 border border-slate-800 rounded-xl p-3">
+        <div class="flex items-center justify-between">
+          <label for="refStrengthSlider" class="text-xs font-semibold text-slate-300">Reference Strength</label>
+          <span id="refStrengthValue" class="text-xs font-mono font-bold text-cyan-400">0.72</span>
+        </div>
+        <input id="refStrengthSlider" type="range" min="0.20" max="0.95" step="0.01" value="0.72" class="w-full" />
+        <div class="flex items-center justify-between text-[10px] font-mono text-slate-500">
+          <span>Preserve Subject (0.20)</span>
+          <span>Creative Remix (0.95)</span>
+        </div>
+      </div>
+
+      <!-- Generation Settings: Aspect Ratio -->
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aspect Ratio</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" class="aspect-btn active bg-forge-500/15 border border-forge-500 text-white rounded-xl py-2 px-2 text-xs font-medium flex items-center justify-center gap-2 transition-all" data-ratio="16:9">
+            <span class="w-4 h-2.5 border border-current rounded-[2px] inline-block"></span>
+            <span>16:9</span>
+          </button>
+          <button type="button" class="aspect-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 px-2 text-xs font-medium flex items-center justify-center gap-2 transition-all" data-ratio="9:16">
+            <span class="w-2.5 h-4 border border-current rounded-[2px] inline-block"></span>
+            <span>9:16</span>
+          </button>
+          <button type="button" class="aspect-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 px-2 text-xs font-medium flex items-center justify-center gap-2 transition-all" data-ratio="1:1">
+            <span class="w-3.5 h-3.5 border border-current rounded-[2px] inline-block"></span>
+            <span>1:1</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- CONCEPT STILLS: Batch Count Selector -->
+      <div id="stillBatchContainer" class="hidden flex-col gap-1.5">
+        <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Contact Sheet Batch</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" class="batch-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 px-2 text-xs font-medium transition-all" data-count="1">
+            1 Still <span class="block text-[10px] opacity-70">Single</span>
+          </button>
+          <button type="button" class="batch-btn active bg-cyan-500/15 border border-cyan-400 text-white rounded-xl py-2 px-2 text-xs font-medium transition-all" data-count="2">
+            2 Stills <span class="block text-[10px] text-cyan-300">Variations</span>
+          </button>
+          <button type="button" class="batch-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 px-2 text-xs font-medium transition-all" data-count="4">
+            4 Stills <span class="block text-[10px] opacity-70">Contact Sheet</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- VIDEO ONLY CONTROLS WRAPPER -->
+      <div id="videoOnlySettings" class="flex flex-col gap-4">
+        <!-- Generation Settings: Resolution Toggle -->
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Output Resolution</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" class="res-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 px-2 text-xs font-medium transition-all" data-res="480p" data-mult="0.75">
+              480p <span class="block text-[10px] opacity-70">Draft</span>
+            </button>
+            <button type="button" class="res-btn active bg-forge-500/15 border border-forge-500 text-white rounded-xl py-2 px-2 text-xs font-medium transition-all" data-res="720p" data-mult="1.0">
+              720p <span class="block text-[10px] text-forge-300">HD</span>
+            </button>
+            <button type="button" class="res-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 px-2 text-xs font-medium transition-all" data-res="1080p" data-mult="1.5">
+              1080p <span class="block text-[10px] opacity-70">Full HD</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Generation Settings: Duration Buttons -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Clip Duration</label>
+            <span id="durationLabel" class="text-xs font-mono text-slate-300">5 seconds</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" class="dur-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 text-xs font-mono font-semibold transition-all" data-dur="3">3s</button>
+            <button type="button" class="dur-btn active bg-forge-500/15 border border-forge-500 text-white rounded-xl py-2 text-xs font-mono font-semibold transition-all" data-dur="5">5s</button>
+            <button type="button" class="dur-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 text-xs font-mono font-semibold transition-all" data-dur="10">10s</button>
+          </div>
+        </div>
+
+        <!-- Native Audio Toggle Switch -->
+        <div class="flex items-center justify-between bg-obsidian-850 border border-slate-800 rounded-xl px-3.5 py-2.5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-forge-500/15 flex items-center justify-center text-forge-400">
+              <i class="fa-solid fa-volume-high text-sm"></i>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-slate-200">Native Foley & Audio</p>
+              <p class="text-[11px] text-slate-500">Synchronized ambient soundscape (+20%)</p>
+            </div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="audioToggle" type="checkbox" checked class="sr-only peer" />
+            <div class="w-10 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-forge-500"></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Cost Estimator & Generate CTA -->
+      <div class="pt-1 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between px-1 text-xs">
+          <span class="text-slate-400">Estimated Render Cost:</span>
+          <span id="estimatedCostBadge" class="font-mono font-bold text-sm text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-lg">$0.48</span>
+        </div>
+
+        <button id="generateBtn" type="button" class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-forge-600 via-indigo-500 to-cyan-500 hover:from-forge-500 hover:to-cyan-400 shadow-lg shadow-forge-600/30 hover:shadow-forge-500/40 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+          <i id="generateBtnIcon" class="fa-solid fa-wand-magic-sparkles"></i>
+          <span id="generateBtnText">Generate Video</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- CENTER STAGE / PREVIEW VIEWPORT (8 Columns on LG, 6 Columns on XL) -->
+    <section class="lg:col-span-8 xl:col-span-6 flex flex-col gap-4 mt-4 lg:mt-0">
+      
+      <!-- Main Video Player & Concept Stills Lightbox Container -->
+      <div class="bg-obsidian-900 border border-slate-800/90 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-xl flex-1">
+        
+        <!-- Viewport Top Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+          <div class="flex items-center gap-2">
+            <span id="viewportLiveDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <h2 id="viewportStageTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-300">Preview Viewport</h2>
+            <span id="viewportRatioTag" class="text-[11px] font-mono bg-obsidian-800 text-slate-400 px-2 py-0.5 rounded border border-slate-700/80">16:9 • 720p</span>
+          </div>
+          <div id="activeJobHeaderBadge" class="hidden items-center gap-2 text-[11px] font-mono text-cyan-400 bg-cyan-950/60 border border-cyan-500/30 px-2.5 py-1 rounded-lg">
+            <i class="fa-solid fa-circle-notch fa-spin"></i>
+            <span id="jobIdDisplay">JOB: #FF-0000</span>
+          </div>
+        </div>
+
+        <!-- Stage Canvas Area -->
+        <div class="stage-grid relative w-full min-h-[360px] sm:min-h-[460px] rounded-xl bg-obsidian-950 border border-slate-800/90 flex items-center justify-center p-4 overflow-hidden">
+          
+          <!-- Dynamic Aspect Ratio Wrapper (Used for Video Player & Idle/Queue states) -->
+          <div id="aspectFrameWrapper" class="relative w-full max-w-full aspect-video max-h-[520px] rounded-xl overflow-hidden bg-obsidian-900/90 border border-slate-700/60 shadow-2xl flex items-center justify-center transition-all duration-300">
+            
+            <!-- 1. Empty Idle State -->
+            <div id="emptyStageState" class="text-center p-6 max-w-md flex flex-col items-center gap-3">
+              <div class="w-16 h-16 rounded-2xl bg-obsidian-800 border border-slate-700/80 flex items-center justify-center text-forge-400 shadow-inner">
+                <i class="fa-solid fa-clapperboard text-2xl"></i>
+              </div>
+              <h3 class="text-base font-semibold text-white">Ready to Synthesize</h3>
+              <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                Start in <strong class="text-cyan-300">Step 1: Stills</strong> to turn a reference photo into photorealistic concept frames, or jump straight into <strong class="text-slate-200">Text2Vid / Img2Vid</strong>.
+              </p>
+            </div>
+
+            <!-- 2. Asynchronous Job Queue Progress Overlay -->
+            <div id="generatingStageState" class="hidden absolute inset-0 bg-obsidian-950/95 backdrop-blur-md z-20 flex flex-col items-center justify-center p-6 text-center">
+              <div class="w-full max-w-md flex flex-col gap-4">
+                
+                <!-- Animated Spinner Icon -->
+                <div class="relative w-16 h-16 mx-auto flex items-center justify-center">
+                  <div class="absolute inset-0 rounded-full border-2 border-forge-500/20"></div>
+                  <div class="absolute inset-0 rounded-full border-2 border-t-cyan-400 border-r-forge-500 border-b-transparent border-l-transparent animate-spin"></div>
+                  <i class="fa-solid fa-microchip text-forge-400 text-xl animate-pulse-glow"></i>
+                </div>
+
+                <div>
+                  <span id="jobStageBadge" class="inline-block text-[11px] font-mono uppercase tracking-widest px-3 py-1 rounded-full bg-forge-500/15 text-forge-300 border border-forge-500/30 mb-2">
+                    Queued
+                  </span>
+                  <h3 id="jobStageTitle" class="text-base sm:text-lg font-semibold text-white">Submitting to Inference Cluster...</h3>
+                  <p id="jobStageSubtitle" class="text-xs text-slate-400 mt-1">Allocating dedicated H100 tensor nodes</p>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full bg-obsidian-800 rounded-full h-2.5 overflow-hidden border border-slate-700/70">
+                  <div id="jobProgressBar" class="bg-gradient-to-r from-forge-500 via-indigo-400 to-cyan-400 h-full rounded-full transition-all duration-500" style="width: 10%"></div>
+                </div>
+
+                <!-- Pipeline Steps Indicator -->
+                <div class="grid grid-cols-4 gap-1 text-[10px] font-mono text-slate-500 pt-1">
+                  <div id="stepQueued" class="text-cyan-400 font-semibold">1. Queued</div>
+                  <div id="stepGpu">2. Init GPU</div>
+                  <div id="stepRender">3. Rendering</div>
+                  <div id="stepEncode">4. Encoding</div>
+                </div>
+
+                <!-- Live Elapsed Timer & Job Meta -->
+                <div class="flex items-center justify-between text-xs font-mono text-slate-400 bg-obsidian-900 border border-slate-800 rounded-xl px-4 py-2.5 mt-1">
+                  <span>ID: <strong id="overlayJobId" class="text-slate-200">#FF-8921</strong></span>
+                  <span>Elapsed: <strong id="elapsedTimer" class="text-cyan-400">0.0s</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Active Video Player -->
+            <video id="mainVideoPlayer" class="hidden w-full h-full object-contain bg-black" controls loop playsinline crossorigin="anonymous"></video>
+          </div>
+
+          <!-- 4. Concept Stills Contact Sheet & Lightbox Grid (Hidden until Concept Stills are viewed) -->
+          <div id="conceptStillsStageGrid" class="hidden w-full h-full grid grid-cols-1 sm:grid-cols-2 gap-3.5 z-10">
+            <!-- Populated dynamically with photorealistic still cards -->
+          </div>
+        </div>
+
+        <!-- Video Metadata & Post-Generation Actions Bar -->
+        <div id="videoMetaPanel" class="hidden flex-col gap-3 bg-obsidian-950/80 border border-slate-800/90 rounded-xl p-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex-1 min-w-[200px]">
+              <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                <span id="metaModelTag" class="text-[11px] font-mono font-semibold bg-forge-500/15 text-forge-300 border border-forge-500/30 px-2 py-0.5 rounded">Veo 3.1</span>
+                <span id="metaSpecsTag" class="text-[11px] font-mono text-slate-400 bg-obsidian-800 px-2 py-0.5 rounded">16:9 • 720p • 5s</span>
+                <span id="metaCharTag" class="hidden text-[11px] font-mono text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-2 py-0.5 rounded"><i class="fa-solid fa-user-check mr-1"></i>Maya</span>
+                <span id="metaCostTag" class="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">$0.48</span>
+              </div>
+              <p id="metaPromptText" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+            </div>
+
+            <!-- Action Buttons: Extend Clip (+5s), Copy Prompt, Download MP4 -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="extendClipBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-cyan-300 border border-cyan-500/30 hover:border-cyan-400 transition-all flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-forward-step"></i>
+                <span>Extend Clip (+5s)</span>
+              </button>
+              <button id="copyCurrentPromptBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 border border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-regular fa-copy"></i>
+                <span>Copy Prompt</span>
+              </button>
+              <a id="downloadVideoBtn" href="#" download="frameforge-ai-clip.mp4" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-forge-600 hover:bg-forge-500 text-white shadow-md shadow-forge-600/20 transition-all flex items-center gap-1.5">
+                <i class="fa-solid fa-download"></i>
+                <span>Download MP4</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Concept Stills Batch Summary Bar -->
+        <div id="stillsMetaPanel" class="hidden flex-wrap items-center justify-between gap-3 bg-obsidian-950/80 border border-cyan-500/25 rounded-xl p-3.5">
+          <div class="flex-1 min-w-[200px]">
+            <div class="flex items-center gap-2 mb-1">
+              <span id="stillsModelTag" class="text-[11px] font-mono font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded">Nano Banana 2</span>
+              <span id="stillsSpecsTag" class="text-[11px] font-mono text-slate-400 bg-obsidian-800 px-2 py-0.5 rounded">2 Stills • 16:9</span>
+            </div>
+            <p id="stillsPromptText" class="text-xs text-slate-300 line-clamp-2"></p>
+          </div>
+          <button id="copyStillPromptBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 border border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-regular fa-copy"></i>
+            <span>Copy Still Prompt</span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- RIGHT / BOTTOM HISTORY GALLERY (12 Columns on LG, 3 Columns on XL) -->
+    <aside class="lg:col-span-12 xl:col-span-3 bg-obsidian-900 border border-slate-800/90 rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 shadow-xl mt-4 xl:mt-0 xl:h-[calc(100vh-92px)] xl:sticky xl:top-[76px]">
+      <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-clock-rotate-left text-forge-400 text-sm"></i>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Studio Gallery</h2>
+          <span id="historyCountBadge" class="text-[11px] font-mono bg-obsidian-800 text-slate-400 px-2 py-0.5 rounded-full">0</span>
+        </div>
+        <button id="clearHistoryBtn" type="button" class="text-[11px] text-slate-400 hover:text-rose-400 transition-colors cursor-pointer">
+          Clear All
+        </button>
+      </div>
+
+      <!-- Filter Tabs: All | Videos | Concept Stills -->
+      <div class="grid grid-cols-3 gap-1 bg-obsidian-950 p-1 rounded-xl border border-slate-800/80 text-[11px] font-medium">
+        <button type="button" class="gallery-filter-btn active py-1 rounded-lg bg-obsidian-800 text-white transition-all cursor-pointer" data-filter="all">All</button>
+        <button type="button" class="gallery-filter-btn py-1 rounded-lg text-slate-400 hover:text-slate-200 transition-all cursor-pointer" data-filter="video">Videos</button>
+        <button type="button" class="gallery-filter-btn py-1 rounded-lg text-slate-400 hover:text-slate-200 transition-all cursor-pointer" data-filter="still">Stills</button>
+      </div>
+
+      <!-- History Grid / Scrollable List -->
+      <div id="historyListContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1 gap-3 overflow-y-auto pr-1 flex-1">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Full-Screen Lightbox Zoom Modal for Concept Stills -->
+  <div id="stillLightboxModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="relative max-w-5xl w-full bg-obsidian-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-obsidian-950">
+        <span id="lightboxTitle" class="text-xs font-mono text-cyan-300">Concept Still Inspection</span>
+        <button id="closeLightboxBtn" type="button" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-obsidian-800">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="bg-black flex items-center justify-center max-h-[72vh] overflow-hidden p-2">
+        <img id="lightboxImg" src="" alt="Full Resolution Concept Still" class="max-h-[70vh] w-auto object-contain rounded-lg" />
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-obsidian-950 border-t border-slate-800">
+        <p id="lightboxPrompt" class="text-xs text-slate-300 flex-1 truncate"></p>
+        <div class="flex items-center gap-2">
+          <button id="lightboxSendToVideoBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-forge-600 to-cyan-500 text-white shadow-md cursor-pointer">
+            <i class="fa-solid fa-film mr-1.5"></i>Animate in Video →
+          </button>
+          <a id="lightboxDownloadBtn" href="#" download="concept-still.png" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 border border-slate-700">
+            <i class="fa-solid fa-download mr-1.5"></i>Download PNG
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- + New Character Modal -->
+  <div id="newCharacterModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-obsidian-900 border border-slate-700/90 rounded-2xl max-w-lg w-full p-6 shadow-2xl flex flex-col gap-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-cyan-500/15 flex items-center justify-center text-cyan-400">
+            <i class="fa-solid fa-user-plus"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Create Custom Character</h3>
+            <p class="text-xs text-slate-400">Lock identity & appearance across stills and video clips</p>
+          </div>
+        </div>
+        <button id="closeNewCharModalBtn" type="button" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-obsidian-800">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1">
+          <label for="charNameInput" class="text-xs font-semibold text-slate-300">Character Name *</label>
+          <input id="charNameInput" type="text" placeholder="e.g., Nova Vance" class="bg-obsidian-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="charRoleInput" class="text-xs font-semibold text-slate-300">Role / Archetype</label>
+          <input id="charRoleInput" type="text" placeholder="e.g., Cybernetic Courier" class="bg-obsidian-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label for="charTriggerInput" class="text-xs font-semibold text-slate-300">Visual Trigger Description *</label>
+        <textarea id="charTriggerInput" rows="2" placeholder="e.g., 26-year-old woman with silver asymmetrical bob haircut, glowing cyan iris, matte black tactical bomber jacket..." class="bg-obsidian-950 border border-slate-700 focus:border-cyan-400 rounded-xl p-2.5 text-xs sm:text-sm text-white focus:outline-none resize-none"></textarea>
+      </div>
+
+      <!-- 3-Angle Reference Image Slots -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-semibold text-slate-300">Reference Portraits (Up to 3 Angles)</label>
+          <button id="generatePresetAvatarBtn" type="button" class="text-[11px] text-forge-400 hover:text-forge-300 underline cursor-pointer">
+            Use Stylized Preset Portrait
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <label class="char-ref-slot relative aspect-square rounded-xl border-2 border-dashed border-slate-700 hover:border-cyan-400 bg-obsidian-950 flex flex-col items-center justify-center cursor-pointer overflow-hidden text-center p-2">
+            <input type="file" accept="image/*" class="char-ref-input hidden" data-slot="0" />
+            <img id="charRefImg0" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover" />
+            <i class="fa-solid fa-camera text-slate-500 text-sm mb-1"></i>
+            <span class="text-[10px] text-slate-400">Front Portrait</span>
+          </label>
+          <label class="char-ref-slot relative aspect-square rounded-xl border-2 border-dashed border-slate-700 hover:border-cyan-400 bg-obsidian-950 flex flex-col items-center justify-center cursor-pointer overflow-hidden text-center p-2">
+            <input type="file" accept="image/*" class="char-ref-input hidden" data-slot="1" />
+            <img id="charRefImg1" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover" />
+            <i class="fa-solid fa-user-tag text-slate-500 text-sm mb-1"></i>
+            <span class="text-[10px] text-slate-400">Side / Action</span>
+          </label>
+          <label class="char-ref-slot relative aspect-square rounded-xl border-2 border-dashed border-slate-700 hover:border-cyan-400 bg-obsidian-950 flex flex-col items-center justify-center cursor-pointer overflow-hidden text-center p-2">
+            <input type="file" accept="image/*" class="char-ref-input hidden" data-slot="2" />
+            <img id="charRefImg2" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover" />
+            <i class="fa-solid fa-person text-slate-500 text-sm mb-1"></i>
+            <span class="text-[10px] text-slate-400">Full Body</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <button id="cancelNewCharBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-obsidian-800">Cancel</button>
+        <button id="saveNewCharBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-forge-600 to-cyan-500 text-white shadow-md cursor-pointer">
+          Save & Lock Character
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    /**
+     * FRAMEFORGE AI - Video & Concept Stills Generation Studio
+     * Includes Concept Stills Studio (HTML5 Canvas Photorealistic Variation Engine + fal.ai Image-to-Image),
+     * Custom Character Locker, Text-to-Video, Image-to-Video, and persistent localStorage Gallery.
+     */
+
+    // Reliable public HTML5 sample MP4 URLs
+    const SAMPLE_VIDEOS = [
+      {
+        keywords: ['cyberpunk', 'tokyo', 'rain', 'neon', 'night', 'city'],
+        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
+      },
+      {
+        keywords: ['drone', 'island', 'tropical', 'nature', 'ocean', 'aerial', 'forest'],
+        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
+      },
+      {
+        keywords: ['product', 'studio', 'watch', 'commercial', 'car', 'sleek'],
+        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4'
+      },
+      {
+        keywords: ['default'],
+        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4'
+      }
+    ];
+
+    // Helper to create crisp SVG Avatar Data URIs for starter characters
+    function makeAvatarSvg(bg1, bg2, initials, accent) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+        <rect width="320" height="320" fill="url(#g)"/>
+        <circle cx="160" cy="118" r="54" fill="${accent}" fill-opacity="0.28" stroke="${accent}" stroke-width="3"/>
+        <path d="M72 290 C72 220, 248 220, 248 290" fill="${accent}" fill-opacity="0.22" stroke="${accent}" stroke-width="3"/>
+        <text x="160" y="132" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="700" font-size="38">${initials}</text>
+      </svg>`;
+      return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+    }
+
+    const DEFAULT_CHARACTERS = [
+      {
+        id: 'char-maya',
+        name: 'Maya',
+        role: 'Neo-Tokyo Investigator',
+        trigger: 'Maya, 27-year-old East Asian woman with sleek black bob hair, translucent yellow techwear rain jacket, subtle neon rim light',
+        refs: [makeAvatarSvg('#1e1b4b', '#0e7490', 'MY', '#22d3ee')]
+      },
+      {
+        id: 'char-kaelen',
+        name: 'Kaelen',
+        role: 'Wasteland Nomad',
+        trigger: 'Kaelen, rugged 34-year-old man with weathered charcoal cloak, brass goggles on forehead, warm desert sunset lighting',
+        refs: [makeAvatarSvg('#451a03', '#7c2d12', 'KL', '#fb923c')]
+      },
+      {
+        id: 'char-lyra',
+        name: 'Lyra-7',
+        role: 'Synthetic Android',
+        trigger: 'Lyra-7, porcelain-skinned humanoid android with glowing indigo circuitry lines along cheekbones, minimalist white chrome suit',
+        refs: [makeAvatarSvg('#311042', '#4f46e5', 'L7', '#a855f7')]
+      }
+    ];
+
+    // Application State
+    const state = {
+      mode: 'text-to-video', // 'concept-stills' | 'text-to-video' | 'image-to-video'
+      provider: 'fal',
+      // Video Settings
+      model: 'veo-3.1',
+      modelName: 'Veo 3.1 (Cinematic + Audio)',
+      falEndpoint: 'fal-ai/veo3',
+      ratePerSec: 0.08,
+      resolution: '720p',
+      resMultiplier: 1.0,
+      duration: 5,
+      nativeAudio: true,
+      uploadedImageDataUrl: null,
+      // Concept Stills Settings
+      stillModel: 'nano-banana-2',
+      stillModelName: 'Nano Banana 2 (Gemini 3.1 Flash Image)',
+      stillFalEndpoint: 'fal-ai/nano-banana-2/edit',
+      stillRate: 0.08,
+      stillRefDataUrl: null,
+      stillRefName: '',
+      refStrength: 0.72,
+      stillBatchCount: 2,
+      currentStillsBatch: [],
+      // Shared Settings
+      aspectRatio: '16:9',
+      apiKey: localStorage.getItem('frameforge_api_key') || '',
+      credits: parseFloat(localStorage.getItem('frameforge_credits') || '25.00'),
+      isGenerating: false,
+      currentClip: null,
+      galleryFilter: 'all',
+      history: [],
+      characters: [],
+      activeCharacterId: null,
+      tempCharRefs: [null, null, null],
+      lightboxStill: null
+    };
+
+    // DOM Element References
+    const el = {
+      providerSelect: document.getElementById('providerSelect'),
+      openApiModalBtn: document.getElementById('openApiModalBtn'),
+      modeStatusDot: document.getElementById('modeStatusDot'),
+      modeStatusText: document.getElementById('modeStatusText'),
+      creditBalanceDisplay: document.getElementById('creditBalanceDisplay'),
+
+      tabConceptStills: document.getElementById('tabConceptStills'),
+      tabTextToVideo: document.getElementById('tabTextToVideo'),
+      tabImageToVideo: document.getElementById('tabImageToVideo'),
+
+      // Character Locker
+      characterLockerStrip: document.getElementById('characterLockerStrip'),
+      openNewCharModalBtn: document.getElementById('openNewCharModalBtn'),
+      activeCharBanner: document.getElementById('activeCharBanner'),
+      activeCharName: document.getElementById('activeCharName'),
+      unlockCharBtn: document.getElementById('unlockCharBtn'),
+
+      // Concept Stills Controls
+      conceptStillsUploadContainer: document.getElementById('conceptStillsUploadContainer'),
+      useCharPhotoForStillBtn: document.getElementById('useCharPhotoForStillBtn'),
+      clearStillRefBtn: document.getElementById('clearStillRefBtn'),
+      stillDropZone: document.getElementById('stillDropZone'),
+      stillFileInput: document.getElementById('stillFileInput'),
+      stillUploadPlaceholder: document.getElementById('stillUploadPlaceholder'),
+      stillRefPreview: document.getElementById('stillRefPreview'),
+      stillRefMeta: document.getElementById('stillRefMeta'),
+      stillModelContainer: document.getElementById('stillModelContainer'),
+      stillModelSelect: document.getElementById('stillModelSelect'),
+      stillRateBadge: document.getElementById('stillRateBadge'),
+      cinematicPresetChips: document.getElementById('cinematicPresetChips'),
+      stillStrengthContainer: document.getElementById('stillStrengthContainer'),
+      refStrengthSlider: document.getElementById('refStrengthSlider'),
+      refStrengthValue: document.getElementById('refStrengthValue'),
+      stillBatchContainer: document.getElementById('stillBatchContainer'),
+      batchBtns: document.querySelectorAll('.batch-btn'),
+
+      // Video Controls
+      imageUploadContainer: document.getElementById('imageUploadContainer'),
+      dropZone: document.getElementById('dropZone'),
+      imageFileInput: document.getElementById('imageFileInput'),
+      uploadPlaceholder: document.getElementById('uploadPlaceholder'),
+      imagePreview: document.getElementById('imagePreview'),
+      clearImageBtn: document.getElementById('clearImageBtn'),
+      videoModelContainer: document.getElementById('videoModelContainer'),
+      modelSelect: document.getElementById('modelSelect'),
+      ratePerSecBadge: document.getElementById('ratePerSecBadge'),
+      promptFieldLabel: document.getElementById('promptFieldLabel'),
+      promptInput: document.getElementById('promptInput'),
+      charCount: document.getElementById('charCount'),
+      videoSamplePills: document.getElementById('videoSamplePills'),
+      samplePills: document.querySelectorAll('.sample-pill'),
+      lensChips: document.querySelectorAll('.lens-chip'),
+      videoOnlySettings: document.getElementById('videoOnlySettings'),
+
+      aspectBtns: document.querySelectorAll('.aspect-btn'),
+      resBtns: document.querySelectorAll('.res-btn'),
+      durBtns: document.querySelectorAll('.dur-btn'),
+      durationLabel: document.getElementById('durationLabel'),
+      audioToggle: document.getElementById('audioToggle'),
+      estimatedCostBadge: document.getElementById('estimatedCostBadge'),
+      generateBtn: document.getElementById('generateBtn'),
+      generateBtnIcon: document.getElementById('generateBtnIcon'),
+      generateBtnText: document.getElementById('generateBtnText'),
+
+      // Center Stage
+      viewportStageTitle: document.getElementById('viewportStageTitle'),
+      viewportRatioTag: document.getElementById('viewportRatioTag'),
+      activeJobHeaderBadge: document.getElementById('activeJobHeaderBadge'),
+      jobIdDisplay: document.getElementById('jobIdDisplay'),
+      aspectFrameWrapper: document.getElementById('aspectFrameWrapper'),
+      emptyStageState: document.getElementById('emptyStageState'),
+      generatingStageState: document.getElementById('generatingStageState'),
+      jobStageBadge: document.getElementById('jobStageBadge'),
+      jobStageTitle: document.getElementById('jobStageTitle'),
+      jobStageSubtitle: document.getElementById('jobStageSubtitle'),
+      jobProgressBar: document.getElementById('jobProgressBar'),
+      stepQueued: document.getElementById('stepQueued'),
+      stepGpu: document.getElementById('stepGpu'),
+      stepRender: document.getElementById('stepRender'),
+      stepEncode: document.getElementById('stepEncode'),
+      overlayJobId: document.getElementById('overlayJobId'),
+      elapsedTimer: document.getElementById('elapsedTimer'),
+      mainVideoPlayer: document.getElementById('mainVideoPlayer'),
+      conceptStillsStageGrid: document.getElementById('conceptStillsStageGrid'),
+
+      // Metadata Bars
+      videoMetaPanel: document.getElementById('videoMetaPanel'),
+      metaModelTag: document.getElementById('metaModelTag'),
+      metaSpecsTag: document.getElementById('metaSpecsTag'),
+      metaCharTag: document.getElementById('metaCharTag'),
+      metaCostTag: document.getElementById('metaCostTag'),
+      metaPromptText: document.getElementById('metaPromptText'),
+      extendClipBtn: document.getElementById('extendClipBtn'),
+      copyCurrentPromptBtn: document.getElementById('copyCurrentPromptBtn'),
+      downloadVideoBtn: document.getElementById('downloadVideoBtn'),
+
+      stillsMetaPanel: document.getElementById('stillsMetaPanel'),
+      stillsModelTag: document.getElementById('stillsModelTag'),
+      stillsSpecsTag: document.getElementById('stillsSpecsTag'),
+      stillsPromptText: document.getElementById('stillsPromptText'),
+      copyStillPromptBtn: document.getElementById('copyStillPromptBtn'),
+
+      // Gallery
+      historyListContainer: document.getElementById('historyListContainer'),
+      historyCountBadge: document.getElementById('historyCountBadge'),
+      clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+      galleryFilterBtns: document.querySelectorAll('.gallery-filter-btn'),
+
+      // Lightbox Modal
+      stillLightboxModal: document.getElementById('stillLightboxModal'),
+      closeLightboxBtn: document.getElementById('closeLightboxBtn'),
+      lightboxTitle: document.getElementById('lightboxTitle'),
+      lightboxImg: document.getElementById('lightboxImg'),
+      lightboxPrompt: document.getElementById('lightboxPrompt'),
+      lightboxSendToVideoBtn: document.getElementById('lightboxSendToVideoBtn'),
+      lightboxDownloadBtn: document.getElementById('lightboxDownloadBtn'),
+
+      // New Character Modal
+      newCharacterModal: document.getElementById('newCharacterModal'),
+      closeNewCharModalBtn: document.getElementById('closeNewCharModalBtn'),
+      cancelNewCharBtn: document.getElementById('cancelNewCharBtn'),
+      charNameInput: document.getElementById('charNameInput'),
+      charRoleInput: document.getElementById('charRoleInput'),
+      charTriggerInput: document.getElementById('charTriggerInput'),
+      generatePresetAvatarBtn: document.getElementById('generatePresetAvatarBtn'),
+      charRefInputs: document.querySelectorAll('.char-ref-input'),
+      saveNewCharBtn: document.getElementById('saveNewCharBtn'),
+
+      // API Settings Modal
+      apiSettingsModal: document.getElementById('apiSettingsModal'),
+      closeApiModalBtn: document.getElementById('closeApiModalBtn'),
+      cancelModalBtn: document.getElementById('cancelModalBtn'),
+      apiKeyInput: document.getElementById('apiKeyInput'),
+      toggleKeyVisibilityBtn: document.getElementById('toggleKeyVisibilityBtn'),
+      saveApiKeyBtn: document.getElementById('saveApiKeyBtn'),
+      resetDemoBtn: document.getElementById('resetDemoBtn'),
+      toastContainer: document.getElementById('toastContainer')
+    };
+
+    /**
+     * Initialize Studio
+     */
+    function initStudio() {
+      loadCharactersFromStorage();
+      loadHistoryFromStorage();
+      updateApiModeUI();
+      updateCostEstimate();
+      updateViewportAspect();
+      bindEvents();
+
+      if (state.history.length > 0) {
+        const latest = state.history[0];
+        if (latest.type === 'still') {
+          displayConceptStillsBatch(latest.stills, latest);
+        } else {
+          loadClipIntoViewport(latest, false);
+        }
+      }
+    }
+
+    /**
+     * Toast Notification
+     */
+    function showToast(message, type = 'info') {
+      const colors = {
+        info: 'bg-obsidian-800 border-slate-700 text-slate-100',
+        success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200',
+        warning: 'bg-amber-950/90 border-amber-500/40 text-amber-200',
+        error: 'bg-rose-950/90 border-rose-500/40 text-rose-200'
+      };
+      const icons = {
+        info: 'fa-circle-info text-forge-400',
+        success: 'fa-circle-check text-emerald-400',
+        warning: 'fa-triangle-exclamation text-amber-400',
+        error: 'fa-circle-xmark text-rose-400'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl backdrop-blur-md text-xs font-medium transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm"></i><span class="flex-1">${message}</span>`;
+      el.toastContainer.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function copyTextToClipboard(text) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.style.position = 'fixed';
+      temp.style.left = '-9999px';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('Prompt copied to clipboard!', 'success');
+      } catch (e) {
+        showToast('Unable to copy prompt.', 'error');
+      }
+      document.body.removeChild(temp);
+    }
+
+    /**
+     * Switch Studio Modes: 'concept-stills' | 'text-to-video' | 'image-to-video'
+     */
+    function switchStudioMode(newMode) {
+      state.mode = newMode;
+
+      // Reset tab styles
+      const inactiveTabClass = 'mode-tab py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 relative cursor-pointer';
+      el.tabConceptStills.className = inactiveTabClass;
+      el.tabTextToVideo.className = inactiveTabClass;
+      el.tabImageToVideo.className = inactiveTabClass;
+
+      // Hide mode-specific panels first
+      el.conceptStillsUploadContainer.classList.add('hidden');
+      el.conceptStillsUploadContainer.classList.remove('flex');
+      el.stillModelContainer.classList.add('hidden');
+      el.stillModelContainer.classList.remove('flex');
+      el.cinematicPresetChips.classList.add('hidden');
+      el.cinematicPresetChips.classList.remove('flex');
+      el.stillStrengthContainer.classList.add('hidden');
+      el.stillStrengthContainer.classList.remove('flex');
+      el.stillBatchContainer.classList.add('hidden');
+      el.stillBatchContainer.classList.remove('flex');
+
+      el.imageUploadContainer.classList.add('hidden');
+      el.imageUploadContainer.classList.remove('flex');
+      el.videoModelContainer.classList.add('hidden');
+      el.videoModelContainer.classList.remove('flex');
+      el.videoSamplePills.classList.add('hidden');
+      el.videoSamplePills.classList.remove('flex');
+      el.videoOnlySettings.classList.add('hidden');
+      el.videoOnlySettings.classList.remove('flex');
+
+      if (newMode === 'concept-stills') {
+        el.tabConceptStills.className = 'mode-tab active py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 bg-gradient-to-r from-cyan-600 to-forge-600 text-white shadow-md relative cursor-pointer';
+        el.conceptStillsUploadContainer.classList.remove('hidden');
+        el.conceptStillsUploadContainer.classList.add('flex');
+        el.stillModelContainer.classList.remove('hidden');
+        el.stillModelContainer.classList.add('flex');
+        el.cinematicPresetChips.classList.remove('hidden');
+        el.cinematicPresetChips.classList.add('flex');
+        el.stillStrengthContainer.classList.remove('hidden');
+        el.stillStrengthContainer.classList.add('flex');
+        el.stillBatchContainer.classList.remove('hidden');
+        el.stillBatchContainer.classList.add('flex');
+
+        el.promptFieldLabel.textContent = 'Concept Still Scene Prompt';
+        el.promptInput.placeholder = 'Describe the cinematic film still, wardrobe, environment, camera lens, and mood...';
+        el.generateBtnIcon.className = 'fa-solid fa-camera-retro';
+        el.generateBtnText.textContent = 'Generate Photorealistic Stills';
+        updateUseCharPhotoBtnVisibility();
+      } else {
+        el.videoModelContainer.classList.remove('hidden');
+        el.videoModelContainer.classList.add('flex');
+        el.videoSamplePills.classList.remove('hidden');
+        el.videoSamplePills.classList.add('flex');
+        el.videoOnlySettings.classList.remove('hidden');
+        el.videoOnlySettings.classList.add('flex');
+
+        el.promptFieldLabel.textContent = 'Visual Motion Prompt';
+        el.promptInput.placeholder = 'Describe camera movement, subject action, lighting, and atmosphere...';
+        el.generateBtnIcon.className = 'fa-solid fa-wand-magic-sparkles';
+        el.generateBtnText.textContent = 'Generate Video';
+
+        if (newMode === 'text-to-video') {
+          el.tabTextToVideo.className = 'mode-tab active py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 bg-forge-600 text-white shadow-md shadow-forge-600/20 cursor-pointer';
+        } else {
+          el.tabImageToVideo.className = 'mode-tab active py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 bg-forge-600 text-white shadow-md shadow-forge-600/20 cursor-pointer';
+          el.imageUploadContainer.classList.remove('hidden');
+          el.imageUploadContainer.classList.add('flex');
+        }
+      }
+
+      updateViewportAspect();
+      updateCostEstimate();
+    }
+
+    /**
+     * Character Locker Management
+     */
+    function loadCharactersFromStorage() {
+      try {
+        const raw = localStorage.getItem('frameforge_characters');
+        state.characters = raw ? JSON.parse(raw) : [...DEFAULT_CHARACTERS];
+      } catch (e) {
+        state.characters = [...DEFAULT_CHARACTERS];
+      }
+      renderCharacterLocker();
+    }
+
+    function saveCharactersToStorage() {
+      try {
+        localStorage.setItem('frameforge_characters', JSON.stringify(state.characters));
+      } catch (e) {
+        console.warn('Storage quota exceeded for characters.');
+      }
+    }
+
+    function getActiveCharacter() {
+      return state.characters.find(c => c.id === state.activeCharacterId) || null;
+    }
+
+    function renderCharacterLocker() {
+      el.characterLockerStrip.innerHTML = '';
+      state.characters.forEach((char) => {
+        const isSelected = char.id === state.activeCharacterId;
+        const avatarSrc = (char.refs && char.refs[0]) ? char.refs[0] : makeAvatarSvg('#1e293b', '#334155', char.name.slice(0, 2).toUpperCase(), '#38bdf8');
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `flex-shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
+          isSelected
+            ? 'bg-forge-500/20 border-forge-400 text-white shadow-sm'
+            : 'bg-obsidian-900 hover:bg-obsidian-800 border-slate-800 text-slate-300'
+        }`;
+        chip.innerHTML = `
+          <img src="${avatarSrc}" alt="${char.name}" class="w-7 h-7 rounded-lg object-cover border border-white/15" />
+          <div class="pr-1">
+            <p class="text-xs font-semibold leading-tight">${char.name}</p>
+            <p class="text-[9px] text-slate-400 truncate max-w-[74px]">${char.role || 'Custom'}</p>
+          </div>
+        `;
+        chip.addEventListener('click', () => {
+          if (state.activeCharacterId === char.id) {
+            state.activeCharacterId = null;
+            showToast(`Unlocked ${char.name}.`, 'info');
+          } else {
+            state.activeCharacterId = char.id;
+            showToast(`Character "${char.name}" locked for consistency.`, 'success');
+          }
+          renderCharacterLocker();
+        });
+        el.characterLockerStrip.appendChild(chip);
+      });
+
+      const activeChar = getActiveCharacter();
+      if (activeChar) {
+        el.activeCharBanner.classList.remove('hidden');
+        el.activeCharBanner.classList.add('flex');
+        el.activeCharName.textContent = activeChar.name;
+      } else {
+        el.activeCharBanner.classList.add('hidden');
+        el.activeCharBanner.classList.remove('flex');
+      }
+      updateUseCharPhotoBtnVisibility();
+    }
+
+    function updateUseCharPhotoBtnVisibility() {
+      const activeChar = getActiveCharacter();
+      if (activeChar && activeChar.refs && activeChar.refs[0] && state.mode === 'concept-stills') {
+        el.useCharPhotoForStillBtn.classList.remove('hidden');
+      } else {
+        el.useCharPhotoForStillBtn.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Real-Time Cost Calculation
+     */
+    function calculateEstimatedCost() {
+      if (state.mode === 'concept-stills') {
+        return Math.max(0.03, Number((state.stillRate * state.stillBatchCount).toFixed(2)));
+      }
+      const audioMult = state.nativeAudio ? 1.2 : 1.0;
+      const raw = state.ratePerSec * state.duration * state.resMultiplier * audioMult;
+      return Math.max(0.05, Number(raw.toFixed(2)));
+    }
+
+    function updateCostEstimate() {
+      const cost = calculateEstimatedCost();
+      el.ratePerSecBadge.textContent = `$${state.ratePerSec.toFixed(2)} / sec`;
+      el.stillRateBadge.textContent = `$${state.stillRate.toFixed(2)} / still`;
+      el.estimatedCostBadge.textContent = `$${cost.toFixed(2)}`;
+      el.durationLabel.textContent = `${state.duration} second${state.duration > 1 ? 's' : ''}`;
+    }
+
+    function updateApiModeUI() {
+      el.creditBalanceDisplay.textContent = `$${state.credits.toFixed(2)}`;
+      if (state.apiKey && state.apiKey.trim().length > 5) {
+        el.modeStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]';
+        el.modeStatusText.textContent = 'Live API Active';
+        el.modeStatusText.className = 'text-xs font-semibold text-emerald-300';
+      } else {
+        el.modeStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]';
+        el.modeStatusText.textContent = 'Demo Simulation';
+        el.modeStatusText.className = 'text-xs font-semibold text-amber-300';
+      }
+    }
+
+    function updateViewportAspect() {
+      if (state.mode === 'concept-stills') {
+        el.viewportStageTitle.textContent = 'Concept Stills Lightbox';
+        el.viewportRatioTag.textContent = `${state.aspectRatio} • ${state.stillBatchCount} Still${state.stillBatchCount > 1 ? 's' : ''}`;
+      } else {
+        el.viewportStageTitle.textContent = 'Video Preview Viewport';
+        el.viewportRatioTag.textContent = `${state.aspectRatio} • ${state.resolution}`;
+      }
+
+      el.aspectFrameWrapper.classList.remove('aspect-video', 'aspect-[9/16]', 'aspect-square', 'max-w-[300px]', 'max-w-[440px]');
+      if (state.aspectRatio === '16:9') {
+        el.aspectFrameWrapper.classList.add('aspect-video');
+      } else if (state.aspectRatio === '9:16') {
+        el.aspectFrameWrapper.classList.add('aspect-[9/16]', 'max-w-[300px]');
+      } else if (state.aspectRatio === '1:1') {
+        el.aspectFrameWrapper.classList.add('aspect-square', 'max-w-[440px]');
+      }
+    }
+
+    function getSampleVideoForPrompt(promptText) {
+      const lower = (promptText || '').toLowerCase();
+      for (const item of SAMPLE_VIDEOS) {
+        if (item.keywords.some(kw => lower.includes(kw))) {
+          return item.url;
+        }
+      }
+      return SAMPLE_VIDEOS[SAMPLE_VIDEOS.length - 1].url;
+    }
+
+    /**
+     * File Upload Handlers (Concept Stills Reference & Img2Vid Starting Keyframe)
+     */
+    function handleStillRefFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Please upload a valid PNG, JPG, or WEBP image.', 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.stillRefDataUrl = e.target.result;
+        state.stillRefName = file.name;
+        el.stillRefPreview.src = state.stillRefDataUrl;
+        el.stillRefPreview.classList.remove('hidden');
+        el.stillUploadPlaceholder.classList.add('hidden');
+        el.clearStillRefBtn.classList.remove('hidden');
+        el.stillRefMeta.textContent = `${file.name.slice(0, 18)} (${Math.round(file.size / 1024)} KB)`;
+        el.stillRefMeta.classList.remove('hidden');
+        showToast('Reference photo attached to Concept Stills Studio.', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearStillRefImage() {
+      state.stillRefDataUrl = null;
+      state.stillRefName = '';
+      el.stillFileInput.value = '';
+      el.stillRefPreview.src = '';
+      el.stillRefPreview.classList.add('hidden');
+      el.stillUploadPlaceholder.classList.remove('hidden');
+      el.clearStillRefBtn.classList.add('hidden');
+      el.stillRefMeta.classList.add('hidden');
+    }
+
+    function handleImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Please upload a valid PNG, JPG, or WEBP image.', 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.uploadedImageDataUrl = e.target.result;
+        el.imagePreview.src = state.uploadedImageDataUrl;
+        el.imagePreview.classList.remove('hidden');
+        el.uploadPlaceholder.classList.add('hidden');
+        el.clearImageBtn.classList.remove('hidden');
+        showToast('Starting keyframe attached.', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearUploadedImage() {
+      state.uploadedImageDataUrl = null;
+      el.imageFileInput.value = '';
+      el.imagePreview.src = '';
+      el.imagePreview.classList.add('hidden');
+      el.uploadPlaceholder.classList.remove('hidden');
+      el.clearImageBtn.classList.add('hidden');
+    }
+
+    /**
+     * HTML5 Canvas Photorealistic Concept Still Synthesizer (Demo Mode)
+     * Transforms the user's actual uploaded reference photo (or synthesizes a high-res scene plate)
+     * with distinct cinematic color grading, anamorphic rim lighting, lens flares, and 35mm film grain.
+     */
+    function synthesizeCanvasConceptStills(baseImageSrc, promptText, aspectRatio, count) {
+      const lookGrades = [
+        {
+          label: '35mm Anamorphic Teal & Amber',
+          filter: 'contrast(1.14) saturate(1.22) brightness(0.96)',
+          tintTop: 'rgba(6, 182, 212, 0.22)',
+          tintBottom: 'rgba(245, 158, 11, 0.24)',
+          flareColor: 'rgba(56, 189, 248, 0.45)',
+          zoom: 1.04
+        },
+        {
+          label: 'Golden Hour Rim Light Plate',
+          filter: 'contrast(1.12) saturate(1.28) sepia(0.18) brightness(1.03)',
+          tintTop: 'rgba(251, 191, 36, 0.28)',
+          tintBottom: 'rgba(124, 45, 18, 0.30)',
+          flareColor: 'rgba(253, 224, 71, 0.50)',
+          zoom: 1.12
+        },
+        {
+          label: 'Cyberpunk Neon Noir Grade',
+          filter: 'contrast(1.22) saturate(1.35) hue-rotate(-12deg) brightness(0.92)',
+          tintTop: 'rgba(168, 85, 247, 0.28)',
+          tintBottom: 'rgba(6, 182, 212, 0.30)',
+          flareColor: 'rgba(232, 121, 249, 0.48)',
+          zoom: 1.08
+        },
+        {
+          label: 'IMAX 70mm Silver Bleach Bypass',
+          filter: 'contrast(1.26) saturate(0.82) brightness(0.98)',
+          tintTop: 'rgba(99, 102, 241, 0.20)',
+          tintBottom: 'rgba(15, 23, 42, 0.42)',
+          flareColor: 'rgba(199, 210, 254, 0.42)',
+          zoom: 1.16
+        }
+      ];
+
+      let width = 1280;
+      let height = 720;
+      if (aspectRatio === '9:16') {
+        width = 720;
+        height = 1280;
+      } else if (aspectRatio === '1:1') {
+        width = 960;
+        height = 960;
+      }
+
+      const loadImg = (src) => new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+
+      return loadImg(baseImageSrc).then((sourceImg) => {
+        const results = [];
+        for (let i = 0; i < count; i++) {
+          const grade = lookGrades[i % lookGrades.length];
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+
+          // Base background
+          ctx.fillStyle = '#090b10';
+          ctx.fillRect(0, 0, width, height);
+
+          if (sourceImg) {
+            // Cover-crop user's uploaded reference photo with slight camera framing shift per variation
+            ctx.save();
+            ctx.filter = grade.filter;
+            const scale = Math.max(width / sourceImg.width, height / sourceImg.height) * grade.zoom;
+            const drawW = sourceImg.width * scale;
+            const drawH = sourceImg.height * scale;
+            const offsetX = (width - drawW) / 2 + ((i % 2 === 0 ? -1 : 1) * 14);
+            const offsetY = (height - drawH) / 2;
+            ctx.drawImage(sourceImg, offsetX, offsetY, drawW, drawH);
+            ctx.restore();
+          } else {
+            // Synthesize rich atmospheric cinematic scene backdrop if no reference photo was uploaded
+            const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+            bgGrad.addColorStop(0, '#0f172a');
+            bgGrad.addColorStop(0.5, '#1e1b4b');
+            bgGrad.addColorStop(1, '#083344');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Volumetric bokeh orbs
+            for (let b = 0; b < 14; b++) {
+              const bx = ((b * 197 + i * 83) % width);
+              const by = ((b * 131 + i * 59) % height);
+              const br = 35 + ((b * 29) % 95);
+              const orbGrad = ctx.createRadialGradient(bx, by, 2, bx, by, br);
+              orbGrad.addColorStop(0, grade.flareColor);
+              orbGrad.addColorStop(1, 'rgba(0,0,0,0)');
+              ctx.fillStyle = orbGrad;
+              ctx.beginPath();
+              ctx.arc(bx, by, br, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Cinematic Lighting Overlay Gradient
+          const lightGrad = ctx.createLinearGradient(0, 0, 0, height);
+          lightGrad.addColorStop(0, grade.tintTop);
+          lightGrad.addColorStop(0.5, 'rgba(0,0,0,0.05)');
+          lightGrad.addColorStop(1, grade.tintBottom);
+          ctx.fillStyle = lightGrad;
+          ctx.fillRect(0, 0, width, height);
+
+          // Anamorphic Horizontal Lens Streak
+          const streakY = height * (0.28 + i * 0.12);
+          const streakGrad = ctx.createLinearGradient(0, streakY, width, streakY);
+          streakGrad.addColorStop(0, 'rgba(0,0,0,0)');
+          streakGrad.addColorStop(0.5, grade.flareColor);
+          streakGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = streakGrad;
+          ctx.fillRect(0, streakY - 2, width, 4);
+
+          // Subtle Optical Vignette
+          const vig = ctx.createRadialGradient(width / 2, height / 2, width * 0.28, width / 2, height / 2, width * 0.72);
+          vig.addColorStop(0, 'rgba(0,0,0,0)');
+          vig.addColorStop(1, 'rgba(3,5,10,0.68)');
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, width, height);
+
+          // Subtle 35mm Film Grain Pass
+          ctx.fillStyle = 'rgba(255,255,255,0.025)';
+          for (let g = 0; g < 900; g++) {
+            const gx = (g * 73 + i * 41) % width;
+            const gy = (g * 139 + i * 29) % height;
+            ctx.fillRect(gx, gy, 1.5, 1.5);
+          }
+
+          // Watermark Slate Tag in bottom-right corner
+          ctx.fillStyle = 'rgba(7, 8, 12, 0.72)';
+          ctx.fillRect(18, height - 42, 310, 26);
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '600 12px "JetBrains Mono", monospace';
+          ctx.fillText(`FRAMEFORGE STILL #0${i + 1} • ${grade.label.toUpperCase()}`, 26, height - 25);
+
+          results.push({
+            id: `STILL-${Date.now()}-${i + 1}`,
+            imageUrl: canvas.toDataURL('image/png'),
+            gradeLabel: grade.label,
+            prompt: promptText,
+            aspectRatio
+          });
+        }
+        return results;
+      });
+    }
+
+    /**
+     * Master Generation Trigger (Routes between Concept Stills Studio and Video Synthesis)
+     */
+    async function triggerGeneration(isExtension = false) {
+      if (state.isGenerating) return;
+
+      let rawPrompt = el.promptInput.value.trim();
+      if (isExtension && state.currentClip) {
+        rawPrompt = `${state.currentClip.prompt} — seamless camera continuation (+5s extension)`;
+        el.promptInput.value = rawPrompt;
+        el.charCount.textContent = `${rawPrompt.length} / 500`;
+      }
+
+      if (!rawPrompt) {
+        showToast('Please enter a prompt or pick a style preset first.', 'warning');
+        el.promptInput.focus();
+        return;
+      }
+
+      // Inject Active Locked Character trigger automatically
+      const activeChar = getActiveCharacter();
+      const effectivePrompt = activeChar
+        ? `[Character: ${activeChar.trigger}] ${rawPrompt}`
+        : rawPrompt;
+
+      if (state.mode === 'image-to-video' && !state.uploadedImageDataUrl && !isExtension) {
+        if (activeChar && activeChar.refs && activeChar.refs[0]) {
+          state.uploadedImageDataUrl = activeChar.refs[0];
+          el.imagePreview.src = state.uploadedImageDataUrl;
+          el.imagePreview.classList.remove('hidden');
+          el.uploadPlaceholder.classList.add('hidden');
+          el.clearImageBtn.classList.remove('hidden');
+        } else {
+          showToast('Please upload a starting keyframe or lock a character.', 'warning');
+          return;
+        }
+      }
+
+      const estimatedCost = calculateEstimatedCost();
+      if (!state.apiKey && state.credits < estimatedCost) {
+        showToast('Insufficient demo balance. Reset credits in API Settings.', 'error');
+        return;
+      }
+
+      // Lock UI
+      state.isGenerating = true;
+      el.generateBtn.disabled = true;
+      el.generateBtnText.textContent = state.mode === 'concept-stills' ? 'Rendering Stills...' : 'Synthesizing...';
+
+      const jobId = `FF-${Math.floor(1000 + Math.random() * 9000)}`;
+      el.jobIdDisplay.textContent = `JOB: #${jobId}`;
+      el.overlayJobId.textContent = `#${jobId}`;
+      el.activeJobHeaderBadge.classList.remove('hidden');
+      el.activeJobHeaderBadge.classList.add('flex');
+
+      // Show aspect frame with progress overlay
+      el.conceptStillsStageGrid.classList.add('hidden');
+      el.aspectFrameWrapper.classList.remove('hidden');
+      el.emptyStageState.classList.add('hidden');
+      el.mainVideoPlayer.pause();
+      el.mainVideoPlayer.classList.add('hidden');
+      el.generatingStageState.classList.remove('hidden');
+
+      const startTime = performance.now();
+      const timerInterval = setInterval(() => {
+        el.elapsedTimer.textContent = `${((performance.now() - startTime) / 1000).toFixed(1)}s`;
+      }, 100);
+
+      try {
+        if (state.mode === 'concept-stills') {
+          await handleConceptStillsGeneration(jobId, effectivePrompt, rawPrompt, estimatedCost, activeChar);
+        } else {
+          await handleVideoGeneration(jobId, effectivePrompt, rawPrompt, estimatedCost, isExtension, activeChar);
+        }
+      } catch (error) {
+        console.error('Generation Error:', error);
+        showToast(`Generation Error: ${error.message || 'Check API settings.'}`, 'error');
+        el.generatingStageState.classList.add('hidden');
+        el.emptyStageState.classList.remove('hidden');
+      } finally {
+        clearInterval(timerInterval);
+        state.isGenerating = false;
+        el.generateBtn.disabled = false;
+        el.generateBtnText.textContent = state.mode === 'concept-stills' ? 'Generate Photorealistic Stills' : 'Generate Video';
+        el.activeJobHeaderBadge.classList.add('hidden');
+        el.activeJobHeaderBadge.classList.remove('flex');
+      }
+    }
+
+    /**
+     * Concept Stills Generation Flow (Live fal.ai Image-to-Image OR Canvas Photorealistic Simulation)
+     */
+    async function handleConceptStillsGeneration(jobId, effectivePrompt, displayPrompt, cost, activeChar) {
+      let generatedStills = [];
+
+      if (state.apiKey && state.provider === 'fal') {
+        setQueueProgressUI(25, 'Queued', 'Dispatching to fal.ai Image Endpoint', `Model: ${state.stillModelName}`, 0);
+        const refInput = state.stillRefDataUrl || (activeChar && activeChar.refs ? activeChar.refs[0] : null);
+        const payload = {
+          prompt: effectivePrompt,
+          num_images: state.stillBatchCount,
+          strength: state.refStrength
+        };
+        if (refInput) {
+          payload.image_url = refInput;
+          payload.image_urls = [refInput];
+        }
+
+        const resp = await fetch(`https://fal.run/${state.stillFalEndpoint}`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Key ${state.apiKey.trim()}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!resp.ok) {
+          const errTxt = await resp.text();
+          throw new Error(`fal.ai Image HTTP ${resp.status}: ${errTxt.slice(0, 80)}`);
+        }
+
+        setQueueProgressUI(85, 'Rendering Frames', 'Decoding High-Res Stills', 'Receiving output artifact URLs...', 2);
+        const data = await resp.json();
+        const images = data.images || (data.image ? [data.image] : []);
+        if (!images.length) throw new Error('No images returned from fal.ai.');
+
+        generatedStills = images.map((imgObj, idx) => ({
+          id: `${jobId}-S${idx + 1}`,
+          imageUrl: imgObj.url,
+          gradeLabel: `${state.stillModelName} #${idx + 1}`,
+          prompt: effectivePrompt,
+          aspectRatio: state.aspectRatio
+        }));
+      } else {
+        // Demo Mode: Multi-step visual queue + HTML5 Canvas Photorealistic Variation Engine
+        setQueueProgressUI(22, 'Queued', 'Analyzing Reference Composition', 'Extracting subject geometry & lighting cues...', 0);
+        await new Promise(r => setTimeout(r, 650));
+        setQueueProgressUI(58, 'Rendering Frames', `Synthesizing ${state.stillBatchCount} Photorealistic Still(s)`, `Applying ${state.stillModelName} optical grade...`, 2);
+        await new Promise(r => setTimeout(r, 850));
+
+        const basePhoto = state.stillRefDataUrl || (activeChar && activeChar.refs ? activeChar.refs[0] : null);
+        generatedStills = await synthesizeCanvasConceptStills(basePhoto, effectivePrompt, state.aspectRatio, state.stillBatchCount);
+        setQueueProgressUI(100, 'Completed', 'Concept Stills Ready', 'Displaying contact sheet in lightbox...', 3);
+      }
+
+      if (!state.apiKey) {
+        state.credits = Math.max(0, Number((state.credits - cost).toFixed(2)));
+        localStorage.setItem('frameforge_credits', state.credits.toFixed(2));
+        updateApiModeUI();
+      }
+
+      const batchRecord = {
+        id: jobId,
+        type: 'still',
+        prompt: displayPrompt,
+        effectivePrompt,
+        model: state.stillModelName,
+        aspectRatio: state.aspectRatio,
+        cost,
+        characterName: activeChar ? activeChar.name : null,
+        stills: generatedStills,
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      state.history.unshift(batchRecord);
+      saveHistoryToStorage();
+      renderHistoryList();
+      displayConceptStillsBatch(generatedStills, batchRecord);
+      showToast(`Generated ${generatedStills.length} photorealistic concept still(s)!`, 'success');
+    }
+
+    /**
+     * Display Concept Stills Contact Sheet in Center Preview Viewport
+     */
+    function displayConceptStillsBatch(stills, batchMeta) {
+      state.currentStillsBatch = stills;
+
+      el.generatingStageState.classList.add('hidden');
+      el.emptyStageState.classList.add('hidden');
+      el.mainVideoPlayer.classList.add('hidden');
+      el.aspectFrameWrapper.classList.add('hidden');
+
+      el.videoMetaPanel.classList.add('hidden');
+      el.videoMetaPanel.classList.remove('flex');
+      el.stillsMetaPanel.classList.remove('hidden');
+      el.stillsMetaPanel.classList.add('flex');
+
+      el.stillsModelTag.textContent = batchMeta.model;
+      el.stillsSpecsTag.textContent = `${stills.length} Still${stills.length > 1 ? 's' : ''} • ${batchMeta.aspectRatio}`;
+      el.stillsPromptText.textContent = batchMeta.prompt;
+
+      el.conceptStillsStageGrid.innerHTML = '';
+      el.conceptStillsStageGrid.className = stills.length === 1
+        ? 'w-full h-full grid grid-cols-1 gap-3.5 z-10'
+        : 'w-full h-full grid grid-cols-1 sm:grid-cols-2 gap-3.5 z-10';
+
+      stills.forEach((still, idx) => {
+        const card = document.createElement('div');
+        card.className = 'group relative bg-obsidian-900 border border-slate-700/80 hover:border-cyan-400/70 rounded-xl overflow-hidden shadow-xl flex flex-col justify-between transition-all';
+
+        card.innerHTML = `
+          <div class="relative flex-1 min-h-[190px] bg-black overflow-hidden cursor-zoom-in still-zoom-trigger">
+            <img src="${still.imageUrl}" alt="Concept Still ${idx + 1}" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+            <div class="absolute top-2 left-2 flex items-center gap-1.5">
+              <span class="text-[10px] font-mono bg-black/80 text-cyan-300 px-2 py-0.5 rounded border border-cyan-500/30">#0${idx + 1}</span>
+              <span class="text-[10px] font-mono bg-black/75 text-slate-200 px-2 py-0.5 rounded truncate max-w-[160px]">${still.gradeLabel}</span>
+            </div>
+            <button type="button" class="still-zoom-trigger absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/75 hover:bg-cyan-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" title="Inspect Full Screen">
+              <i class="fa-solid fa-expand text-xs"></i>
+            </button>
+          </div>
+
+          <!-- 3 Direct Pipeline Action Buttons -->
+          <div class="p-2.5 bg-obsidian-950 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-1.5">
+            <button type="button" class="animate-still-btn flex-1 min-w-[125px] py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-gradient-to-r from-forge-600 to-cyan-500 hover:from-forge-500 hover:to-cyan-400 text-white shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-film"></i>
+              <span>Animate in Video →</span>
+            </button>
+            <button type="button" class="save-char-still-btn py-1.5 px-2.5 rounded-lg text-[11px] font-medium bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 border border-slate-700 transition-all flex items-center gap-1 cursor-pointer" title="Save to Character Locker">
+              <i class="fa-solid fa-user-plus text-cyan-400"></i>
+              <span class="hidden sm:inline">Character</span>
+            </button>
+            <a href="${still.imageUrl}" download="frameforge-still-${idx + 1}.png" class="py-1.5 px-2.5 rounded-lg text-[11px] font-medium bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 border border-slate-700 transition-all flex items-center gap-1" title="Download PNG">
+              <i class="fa-solid fa-download"></i>
+            </a>
+          </div>
+        `;
+
+        // 1) Inspect in Lightbox
+        card.querySelectorAll('.still-zoom-trigger').forEach(trigger => {
+          trigger.addEventListener('click', () => openStillLightbox(still, idx));
+        });
+
+        // 2) "Animate in Video ->" 1-Click Pipeline Transfer
+        card.querySelector('.animate-still-btn').addEventListener('click', () => {
+          sendStillToVideoPipeline(still, batchMeta.prompt);
+        });
+
+        // 3) "Save to Character Locker"
+        card.querySelector('.save-char-still-btn').addEventListener('click', () => {
+          openNewCharacterModalWithImage(still.imageUrl, batchMeta.prompt);
+        });
+
+        el.conceptStillsStageGrid.appendChild(card);
+      });
+    }
+
+    /**
+     * 1-Click Pipeline Action: Send Concept Still directly into Image-to-Video Starting Keyframe
+     */
+    function sendStillToVideoPipeline(still, originalPrompt) {
+      switchStudioMode('image-to-video');
+      state.uploadedImageDataUrl = still.imageUrl;
+      el.imagePreview.src = still.imageUrl;
+      el.imagePreview.classList.remove('hidden');
+      el.uploadPlaceholder.classList.add('hidden');
+      el.clearImageBtn.classList.remove('hidden');
+
+      const motionPrompt = `Slow cinematic camera push-in, subtle natural movement and atmospheric depth, ${originalPrompt}`;
+      el.promptInput.value = motionPrompt.slice(0, 500);
+      el.charCount.textContent = `${el.promptInput.value.length} / 500`;
+
+      // Restore video frame stage
+      el.conceptStillsStageGrid.classList.add('hidden');
+      el.aspectFrameWrapper.classList.remove('hidden');
+      el.stillsMetaPanel.classList.add('hidden');
+      el.emptyStageState.classList.remove('hidden');
+
+      showToast('Concept still loaded as Starting Keyframe! Click Generate Video.', 'success');
+    }
+
+    /**
+     * Open Full-Screen Lightbox Modal for Concept Still
+     */
+    function openStillLightbox(still, index) {
+      state.lightboxStill = still;
+      el.lightboxTitle.textContent = `Concept Still #0${index + 1} • ${still.gradeLabel}`;
+      el.lightboxImg.src = still.imageUrl;
+      el.lightboxPrompt.textContent = still.prompt;
+      el.lightboxDownloadBtn.href = still.imageUrl;
+      el.stillLightboxModal.classList.remove('hidden');
+    }
+
+    /**
+     * Open + New Character Modal with Pre-Loaded Front Portrait
+     */
+    function openNewCharacterModalWithImage(imgDataUrl = null, suggestedPrompt = '') {
+      state.tempCharRefs = [imgDataUrl, null, null];
+      el.charNameInput.value = '';
+      el.charRoleInput.value = '';
+      el.charTriggerInput.value = suggestedPrompt ? suggestedPrompt.slice(0, 180) : '';
+
+      for (let i = 0; i < 3; i++) {
+        const imgEl = document.getElementById(`charRefImg${i}`);
+        if (state.tempCharRefs[i]) {
+          imgEl.src = state.tempCharRefs[i];
+          imgEl.classList.remove('hidden');
+        } else {
+          imgEl.src = '';
+          imgEl.classList.add('hidden');
+        }
+      }
+      el.newCharacterModal.classList.remove('hidden');
+    }
+
+    /**
+     * Video Generation Flow (Demo Simulation & Live fal.ai Queue API)
+     */
+    async function handleVideoGeneration(jobId, effectivePrompt, displayPrompt, cost, isExtension, activeChar) {
+      let finalVideoUrl = '';
+
+      if (state.apiKey && state.provider === 'fal') {
+        finalVideoUrl = await executeLiveFalQueueGeneration(effectivePrompt);
+      } else {
+        await runSimulatedQueueStages();
+        finalVideoUrl = getSampleVideoForPrompt(effectivePrompt);
+      }
+
+      if (!state.apiKey) {
+        state.credits = Math.max(0, Number((state.credits - cost).toFixed(2)));
+        localStorage.setItem('frameforge_credits', state.credits.toFixed(2));
+        updateApiModeUI();
+      }
+
+      const newClip = {
+        id: jobId,
+        type: 'video',
+        prompt: displayPrompt,
+        effectivePrompt,
+        model: state.modelName,
+        aspectRatio: state.aspectRatio,
+        resolution: state.resolution,
+        duration: isExtension && state.currentClip ? state.currentClip.duration + 5 : state.duration,
+        cost,
+        characterName: activeChar ? activeChar.name : null,
+        videoUrl: finalVideoUrl,
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      state.history.unshift(newClip);
+      saveHistoryToStorage();
+      renderHistoryList();
+      loadClipIntoViewport(newClip, true);
+      showToast(`Render #${jobId} completed successfully!`, 'success');
+    }
+
+    function setQueueProgressUI(percent, stageBadge, title, subtitle, activeStepIndex) {
+      el.jobProgressBar.style.width = `${percent}%`;
+      el.jobStageBadge.textContent = stageBadge;
+      el.jobStageTitle.textContent = title;
+      el.jobStageSubtitle.textContent = subtitle;
+
+      const steps = [el.stepQueued, el.stepGpu, el.stepRender, el.stepEncode];
+      steps.forEach((stepEl, idx) => {
+        stepEl.className = idx <= activeStepIndex
+          ? 'text-cyan-400 font-semibold transition-colors'
+          : 'text-slate-500 transition-colors';
+      });
+    }
+
+    function runSimulatedQueueStages() {
+      return new Promise((resolve) => {
+        setQueueProgressUI(15, 'Queued', 'Job Queued in Scheduler', 'Waiting for available H100 inference worker...', 0);
+        setTimeout(() => {
+          setQueueProgressUI(38, 'Initializing GPU', 'Initializing Tensor Weights', `Loading ${state.modelName} checkpoint into VRAM...`, 1);
+        }, 850);
+        setTimeout(() => {
+          setQueueProgressUI(74, 'Rendering Frames', 'Denoising Latent Diffusion Frames', `Synthesizing ${state.duration * 24} frames at ${state.resolution}...`, 2);
+        }, 1950);
+        setTimeout(() => {
+          setQueueProgressUI(94, 'Encoding MP4', 'Muxing H.264 Video & Audio', 'Finalizing MP4 container and CDN delivery...', 3);
+        }, 3100);
+        setTimeout(() => {
+          setQueueProgressUI(100, 'Completed', 'Render Ready', 'Streaming output to viewport...', 3);
+          resolve();
+        }, 3800);
+      });
+    }
+
+    async function executeLiveFalQueueGeneration(promptText) {
+      setQueueProgressUI(20, 'Queued', 'Dispatching to queue.fal.run', `Endpoint: ${state.falEndpoint}`, 0);
+
+      const payload = {
+        prompt: promptText,
+        aspect_ratio: state.aspectRatio
+      };
+
+      if (state.mode === 'image-to-video' && state.uploadedImageDataUrl) {
+        payload.image_url = state.uploadedImageDataUrl;
+      }
+
+      const submitResp = await fetch(`https://queue.fal.run/${state.falEndpoint}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Key ${state.apiKey.trim()}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!submitResp.ok) {
+        const errText = await submitResp.text();
+        throw new Error(`fal.ai HTTP ${submitResp.status}: ${errText.slice(0, 80)}`);
+      }
+
+      const queueData = await submitResp.json();
+      const statusUrl = queueData.status_url;
+      const responseUrl = queueData.response_url;
+      if (!statusUrl || !responseUrl) throw new Error('Invalid queue response from fal.ai');
+
+      setQueueProgressUI(45, 'Initializing GPU', 'Worker Assigned on fal.ai', 'Polling asynchronous inference status...', 1);
+
+      let attempts = 0;
+      while (attempts < 60) {
+        await new Promise(r => setTimeout(r, 3000));
+        attempts++;
+
+        const pollResp = await fetch(statusUrl, {
+          headers: { 'Authorization': `Key ${state.apiKey.trim()}` }
+        });
+        const pollJson = await pollResp.json();
+
+        if (pollJson.status === 'IN_PROGRESS') {
+          setQueueProgressUI(75, 'Rendering Frames', 'Synthesizing Video Frames', 'Inference running on fal.ai GPU cluster...', 2);
+        } else if (pollJson.status === 'COMPLETED') {
+          setQueueProgressUI(95, 'Encoding MP4', 'Fetching Completed Video', 'Downloading output artifact URL...', 3);
+          const resultResp = await fetch(responseUrl, {
+            headers: { 'Authorization': `Key ${state.apiKey.trim()}` }
+          });
+          const resultData = await resultResp.json();
+          const videoUrl = resultData?.video?.url || resultData?.output?.url;
+          if (!videoUrl) throw new Error('No video URL returned in fal.ai response.');
+          return videoUrl;
+        } else if (pollJson.status === 'FAILED') {
+          throw new Error('fal.ai job status returned FAILED.');
+        }
+      }
+      throw new Error('Generation timed out after 3 minutes.');
+    }
+
+    function loadClipIntoViewport(clip, autoPlay = true) {
+      state.currentClip = clip;
+      state.aspectRatio = clip.aspectRatio || '16:9';
+      updateViewportAspect();
+      el.viewportRatioTag.textContent = `${clip.aspectRatio} • ${clip.resolution}`;
+
+      el.conceptStillsStageGrid.classList.add('hidden');
+      el.aspectFrameWrapper.classList.remove('hidden');
+      el.emptyStageState.classList.add('hidden');
+      el.generatingStageState.classList.add('hidden');
+
+      el.mainVideoPlayer.src = clip.videoUrl;
+      el.mainVideoPlayer.classList.remove('hidden');
+      if (autoPlay) {
+        el.mainVideoPlayer.play().catch(() => {});
+      }
+
+      el.stillsMetaPanel.classList.add('hidden');
+      el.videoMetaPanel.classList.remove('hidden');
+      el.videoMetaPanel.classList.add('flex');
+      el.metaModelTag.textContent = clip.model;
+      el.metaSpecsTag.textContent = `${clip.aspectRatio} • ${clip.resolution} • ${clip.duration}s`;
+      el.metaCostTag.textContent = `$${Number(clip.cost).toFixed(2)}`;
+      el.metaPromptText.textContent = clip.prompt;
+
+      if (clip.characterName) {
+        el.metaCharTag.classList.remove('hidden');
+        el.metaCharTag.innerHTML = `<i class="fa-solid fa-user-check mr-1"></i>${clip.characterName}`;
+      } else {
+        el.metaCharTag.classList.add('hidden');
+      }
+
+      el.downloadVideoBtn.href = clip.videoUrl;
+      el.downloadVideoBtn.setAttribute('download', `frameforge-${clip.id.toLowerCase()}.mp4`);
+    }
+
+    /**
+     * Studio Gallery Persistence & Rendering (Supports both Videos & Concept Stills)
+     */
+    function saveHistoryToStorage() {
+      try {
+        localStorage.setItem('frameforge_history', JSON.stringify(state.history.slice(0, 18)));
+      } catch (e) {
+        console.warn('Could not save full gallery to localStorage:', e);
+      }
+    }
+
+    function loadHistoryFromStorage() {
+      try {
+        const raw = localStorage.getItem('frameforge_history');
+        if (raw) state.history = JSON.parse(raw);
+      } catch (e) {
+        state.history = [];
+      }
+      renderHistoryList();
+    }
+
+    function renderHistoryList() {
+      const filtered = state.history.filter(item => {
+        if (state.galleryFilter === 'all') return true;
+        if (state.galleryFilter === 'still') return item.type === 'still';
+        return item.type !== 'still';
+      });
+
+      el.historyCountBadge.textContent = filtered.length;
+      el.historyListContainer.innerHTML = '';
+
+      if (filtered.length === 0) {
+        el.historyListContainer.innerHTML = `
+          <div class="col-span-full flex flex-col items-center justify-center text-center py-10 px-4 border border-dashed border-slate-800 rounded-xl">
+            <i class="fa-solid fa-photo-film text-slate-600 text-2xl mb-2"></i>
+            <p class="text-xs font-medium text-slate-400">No items in this view</p>
+            <p class="text-[11px] text-slate-500 mt-1">Generated videos and concept stills appear here automatically.</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach((item) => {
+        const isStill = item.type === 'still';
+        const card = document.createElement('div');
+        card.className = 'group bg-obsidian-950 hover:bg-obsidian-850 border border-slate-800 hover:border-forge-500/50 rounded-xl p-2.5 transition-all flex flex-col gap-2 cursor-pointer';
+
+        const thumbHtml = isStill
+          ? `<img src="${item.stills[0]?.imageUrl}" alt="Concept Still" class="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />`
+          : `<video src="${item.videoUrl}#t=0.5" muted preload="metadata" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300"></video>`;
+
+        const badgeHtml = isStill
+          ? `<span class="absolute top-1.5 left-1.5 text-[10px] font-mono bg-cyan-950/90 text-cyan-300 px-1.5 py-0.5 rounded border border-cyan-500/40"><i class="fa-solid fa-camera mr-1"></i>${item.stills.length} Still${item.stills.length > 1 ? 's' : ''}</span>`
+          : `<span class="absolute top-1.5 left-1.5 text-[10px] font-mono bg-black/75 text-slate-200 px-1.5 py-0.5 rounded border border-white/10">${item.aspectRatio} • ${item.duration}s</span>`;
+
+        card.innerHTML = `
+          <div class="relative aspect-video rounded-lg overflow-hidden bg-black border border-slate-800/80">
+            ${thumbHtml}
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
+            ${badgeHtml}
+            ${item.characterName ? `<span class="absolute bottom-1.5 left-1.5 text-[9px] font-mono bg-forge-950/90 text-forge-300 px-1.5 py-0.5 rounded border border-forge-500/30">${item.characterName}</span>` : ''}
+          </div>
+
+          <p class="text-xs text-slate-300 line-clamp-2 leading-snug">${item.prompt}</p>
+
+          <div class="flex items-center justify-between pt-1 border-t border-slate-800/70 text-[11px] text-slate-500">
+            <span class="font-mono truncate max-w-[120px]">${item.model.split(' ')[0]} • ${item.createdAt}</span>
+            <div class="flex items-center gap-1">
+              ${isStill ? `<button type="button" class="hist-animate-btn p-1.5 text-cyan-400 hover:text-cyan-300 rounded-lg hover:bg-obsidian-800 transition-colors" title="Animate in Video"><i class="fa-solid fa-film"></i></button>` : ''}
+              <button type="button" class="hist-copy-btn p-1.5 hover:text-cyan-400 rounded-lg hover:bg-obsidian-800 transition-colors" title="Copy Prompt">
+                <i class="fa-regular fa-copy"></i>
+              </button>
+              <button type="button" class="hist-del-btn p-1.5 hover:text-rose-400 rounded-lg hover:bg-obsidian-800 transition-colors" title="Delete">
+                <i class="fa-regular fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `;
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          if (isStill) {
+            displayConceptStillsBatch(item.stills, item);
+            showToast(`Loaded Concept Stills #${item.id} into lightbox.`, 'info');
+          } else {
+            loadClipIntoViewport(item, true);
+            showToast(`Loaded #${item.id} into viewport.`, 'info');
+          }
+        });
+
+        if (isStill) {
+          card.querySelector('.hist-animate-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (item.stills && item.stills[0]) {
+              sendStillToVideoPipeline(item.stills[0], item.prompt);
+            }
+          });
+        }
+
+        card.querySelector('.hist-copy-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          copyTextToClipboard(item.prompt);
+        });
+
+        card.querySelector('.hist-del-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.history = state.history.filter(h => h.id !== item.id);
+          saveHistoryToStorage();
+          renderHistoryList();
+          showToast(`Removed #${item.id} from gallery.`, 'info');
+        });
+
+        el.historyListContainer.appendChild(card);
+      });
+    }
+
+    /**
+     * Bind All Interactive Event Listeners
+     */
+    function bindEvents() {
+      el.providerSelect.addEventListener('change', (e) => {
+        state.provider = e.target.value;
+        showToast(`Switched API provider to ${e.target.options[e.target.selectedIndex].text}`, 'info');
+      });
+
+      // Mode Tabs
+      el.tabConceptStills.addEventListener('click', () => switchStudioMode('concept-stills'));
+      el.tabTextToVideo.addEventListener('click', () => switchStudioMode('text-to-video'));
+      el.tabImageToVideo.addEventListener('click', () => switchStudioMode('image-to-video'));
+
+      // Character Locker Events
+      el.unlockCharBtn.addEventListener('click', () => {
+        state.activeCharacterId = null;
+        renderCharacterLocker();
+        showToast('Character unlocked.', 'info');
+      });
+
+      el.openNewCharModalBtn.addEventListener('click', () => openNewCharacterModalWithImage(null, ''));
+      el.closeNewCharModalBtn.addEventListener('click', () => el.newCharacterModal.classList.add('hidden'));
+      el.cancelNewCharBtn.addEventListener('click', () => el.newCharacterModal.classList.add('hidden'));
+
+      el.charRefInputs.forEach((input) => {
+        input.addEventListener('change', (e) => {
+          const slot = parseInt(input.dataset.slot, 10);
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            state.tempCharRefs[slot] = ev.target.result;
+            const imgEl = document.getElementById(`charRefImg${slot}`);
+            imgEl.src = ev.target.result;
+            imgEl.classList.remove('hidden');
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      el.generatePresetAvatarBtn.addEventListener('click', () => {
+        const initials = (el.charNameInput.value.trim() || 'CH').slice(0, 2).toUpperCase();
+        const presetUrl = makeAvatarSvg('#1e1b4b', '#06b6d4', initials, '#38bdf8');
+        state.tempCharRefs[0] = presetUrl;
+        const imgEl = document.getElementById('charRefImg0');
+        imgEl.src = presetUrl;
+        imgEl.classList.remove('hidden');
+        showToast('Stylized preset portrait generated.', 'info');
+      });
+
+      el.saveNewCharBtn.addEventListener('click', () => {
+        const name = el.charNameInput.value.trim();
+        const role = el.charRoleInput.value.trim() || 'Custom Subject';
+        const trigger = el.charTriggerInput.value.trim();
+        if (!name || !trigger) {
+          showToast('Please enter both a Character Name and Visual Trigger Description.', 'warning');
+          return;
+        }
+        const validRefs = state.tempCharRefs.filter(Boolean);
+        if (validRefs.length === 0) {
+          validRefs.push(makeAvatarSvg('#1e1b4b', '#4f46e5', name.slice(0, 2).toUpperCase(), '#818cf8'));
+        }
+        const newChar = {
+          id: `char-${Date.now()}`,
+          name,
+          role,
+          trigger,
+          refs: validRefs
+        };
+        state.characters.unshift(newChar);
+        state.activeCharacterId = newChar.id;
+        saveCharactersToStorage();
+        renderCharacterLocker();
+        el.newCharacterModal.classList.add('hidden');
+        showToast(`Saved & locked character "${name}"!`, 'success');
+      });
+
+      // Concept Stills Reference Dropzone
+      el.stillDropZone.addEventListener('click', () => el.stillFileInput.click());
+      el.stillFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleStillRefFile(e.target.files[0]);
+      });
+      el.stillDropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        el.stillDropZone.classList.add('border-cyan-400', 'bg-cyan-500/10');
+      });
+      el.stillDropZone.addEventListener('dragleave', () => {
+        el.stillDropZone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+      });
+      el.stillDropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.stillDropZone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) handleStillRefFile(e.dataTransfer.files[0]);
+      });
+      el.clearStillRefBtn.addEventListener('click', clearStillRefImage);
+
+      el.useCharPhotoForStillBtn.addEventListener('click', () => {
+        const activeChar = getActiveCharacter();
+        if (activeChar && activeChar.refs && activeChar.refs[0]) {
+          state.stillRefDataUrl = activeChar.refs[0];
+          state.stillRefName = `${activeChar.name}-ref.png`;
+          el.stillRefPreview.src = state.stillRefDataUrl;
+          el.stillRefPreview.classList.remove('hidden');
+          el.stillUploadPlaceholder.classList.add('hidden');
+          el.clearStillRefBtn.classList.remove('hidden');
+          el.stillRefMeta.textContent = `Character: ${activeChar.name}`;
+          el.stillRefMeta.classList.remove('hidden');
+          showToast(`Loaded ${activeChar.name}'s portrait as reference.`, 'success');
+        }
+      });
+
+      // Concept Stills Model & Controls
+      el.stillModelSelect.addEventListener('change', (e) => {
+        const opt = e.target.options[e.target.selectedIndex];
+        state.stillModel = opt.value;
+        state.stillModelName = opt.text;
+        state.stillRate = parseFloat(opt.dataset.rate || '0.08');
+        state.stillFalEndpoint = opt.dataset.falEndpoint || 'fal-ai/nano-banana-2/edit';
+        updateCostEstimate();
+      });
+
+      el.refStrengthSlider.addEventListener('input', (e) => {
+        state.refStrength = parseFloat(e.target.value);
+        el.refStrengthValue.textContent = state.refStrength.toFixed(2);
+      });
+
+      el.batchBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el.batchBtns.forEach(b => {
+            b.className = 'batch-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 px-2 text-xs font-medium transition-all';
+          });
+          btn.className = 'batch-btn active bg-cyan-500/15 border border-cyan-400 text-white rounded-xl py-2 px-2 text-xs font-medium transition-all';
+          state.stillBatchCount = parseInt(btn.dataset.count, 10);
+          updateViewportAspect();
+          updateCostEstimate();
+        });
+      });
+
+      el.lensChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const token = chip.dataset.token;
+          const current = el.promptInput.value.trim();
+          const updated = current ? `${current}, ${token}` : token;
+          el.promptInput.value = updated.slice(0, 500);
+          el.charCount.textContent = `${el.promptInput.value.length} / 500`;
+        });
+      });
+
+      // Img2Vid Keyframe Dropzone
+      el.dropZone.addEventListener('click', () => el.imageFileInput.click());
+      el.imageFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]);
+      });
+      el.dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        el.dropZone.classList.add('border-forge-500', 'bg-forge-500/10');
+      });
+      el.dropZone.addEventListener('dragleave', () => {
+        el.dropZone.classList.remove('border-forge-500', 'bg-forge-500/10');
+      });
+      el.dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.dropZone.classList.remove('border-forge-500', 'bg-forge-500/10');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
+      });
+      el.clearImageBtn.addEventListener('click', clearUploadedImage);
+
+      // Video Model Selection
+      el.modelSelect.addEventListener('change', (e) => {
+        const opt = e.target.options[e.target.selectedIndex];
+        state.model = opt.value;
+        state.modelName = opt.text;
+        state.ratePerSec = parseFloat(opt.dataset.rate || '0.08');
+        state.falEndpoint = opt.dataset.falEndpoint || 'fal-ai/veo3';
+        updateCostEstimate();
+      });
+
+      // Prompt Input & Sample Pills
+      el.promptInput.addEventListener('input', () => {
+        el.charCount.textContent = `${el.promptInput.value.length} / 500`;
+      });
+
+      el.samplePills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const sample = pill.dataset.prompt;
+          el.promptInput.value = sample;
+          el.charCount.textContent = `${sample.length} / 500`;
+          showToast('Sample prompt loaded.', 'info');
+        });
+      });
+
+      // Aspect Ratio, Resolution, Duration, Audio
+      el.aspectBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el.aspectBtns.forEach(b => {
+            b.className = 'aspect-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 px-2 text-xs font-medium flex items-center justify-center gap-2 transition-all';
+          });
+          btn.className = 'aspect-btn active bg-forge-500/15 border border-forge-500 text-white rounded-xl py-2 px-2 text-xs font-medium flex items-center justify-center gap-2 transition-all';
+          state.aspectRatio = btn.dataset.ratio;
+          updateViewportAspect();
+        });
+      });
+
+      el.resBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el.resBtns.forEach(b => {
+            b.className = 'res-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 px-2 text-xs font-medium transition-all';
+          });
+          btn.className = 'res-btn active bg-forge-500/15 border border-forge-500 text-white rounded-xl py-2 px-2 text-xs font-medium transition-all';
+          state.resolution = btn.dataset.res;
+          state.resMultiplier = parseFloat(btn.dataset.mult || '1.0');
+          updateViewportAspect();
+          updateCostEstimate();
+        });
+      });
+
+      el.durBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el.durBtns.forEach(b => {
+            b.className = 'dur-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 text-xs font-mono font-semibold transition-all';
+          });
+          btn.className = 'dur-btn active bg-forge-500/15 border border-forge-500 text-white rounded-xl py-2 text-xs font-mono font-semibold transition-all';
+          state.duration = parseInt(btn.dataset.dur, 10);
+          updateCostEstimate();
+        });
+      });
+
+      el.audioToggle.addEventListener('change', (e) => {
+        state.nativeAudio = e.target.checked;
+        updateCostEstimate();
+      });
+
+      // Primary Generate & Extend Actions
+      el.generateBtn.addEventListener('click', () => triggerGeneration(false));
+      el.extendClipBtn.addEventListener('click', () => triggerGeneration(true));
+
+      el.copyCurrentPromptBtn.addEventListener('click', () => {
+        if (state.currentClip) copyTextToClipboard(state.currentClip.prompt);
+      });
+      el.copyStillPromptBtn.addEventListener('click', () => {
+        copyTextToClipboard(el.stillsPromptText.textContent || '');
+      });
+
+      // Lightbox Modal Controls
+      el.closeLightboxBtn.addEventListener('click', () => el.stillLightboxModal.classList.add('hidden'));
+      el.stillLightboxModal.addEventListener('click', (e) => {
+        if (e.target === el.stillLightboxModal) el.stillLightboxModal.classList.add('hidden');
+      });
+      el.lightboxSendToVideoBtn.addEventListener('click', () => {
+        if (state.lightboxStill) {
+          el.stillLightboxModal.classList.add('hidden');
+          sendStillToVideoPipeline(state.lightboxStill, state.lightboxStill.prompt);
+        }
+      });
+
+      // Gallery Filters & Clear
+      el.galleryFilterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el.galleryFilterBtns.forEach(b => {
+            b.className = 'gallery-filter-btn py-1 rounded-lg text-slate-400 hover:text-slate-200 transition-all cursor-pointer';
+          });
+          btn.className = 'gallery-filter-btn active py-1 rounded-lg bg-obsidian-800 text-white transition-all cursor-pointer';
+          state.galleryFilter = btn.dataset.filter;
+          renderHistoryList();
+        });
+      });
+
+      el.clearHistoryBtn.addEventListener('click', () => {
+        if (state.history.length === 0) return;
+        state.history = [];
+        saveHistoryToStorage();
+        renderHistoryList();
+        showToast('Studio gallery cleared.', 'info');
+      });
+
+      // API Key Modal Open / Close / Save (Safeguarded)
+      if (el.openApiModalBtn) {
+        el.openApiModalBtn.addEventListener('click', () => {
+          if (el.apiKeyInput) el.apiKeyInput.value = state.apiKey;
+          if (el.apiSettingsModal) el.apiSettingsModal.classList.remove('hidden');
+        });
+      }
+
+      const closeModal = () => {
+        if (el.apiSettingsModal) el.apiSettingsModal.classList.add('hidden');
+      };
+      if (el.closeApiModalBtn) el.closeApiModalBtn.addEventListener('click', closeModal);
+      if (el.cancelModalBtn) el.cancelModalBtn.addEventListener('click', closeModal);
+      if (el.apiSettingsModal) {
+        el.apiSettingsModal.addEventListener('click', (e) => {
+          if (e.target === el.apiSettingsModal) closeModal();
+        });
+      }
+
+      if (el.toggleKeyVisibilityBtn && el.apiKeyInput) {
+        el.toggleKeyVisibilityBtn.addEventListener('click', () => {
+          const isPwd = el.apiKeyInput.type === 'password';
+          el.apiKeyInput.type = isPwd ? 'text' : 'password';
+          el.toggleKeyVisibilityBtn.innerHTML = isPwd
+            ? '<i class="fa-regular fa-eye-slash"></i>'
+            : '<i class="fa-regular fa-eye"></i>';
+        });
+      }
+
+      if (el.saveApiKeyBtn && el.apiKeyInput) {
+        el.saveApiKeyBtn.addEventListener('click', () => {
+          state.apiKey = el.apiKeyInput.value.trim();
+          localStorage.setItem('frameforge_api_key', state.apiKey);
+          updateApiModeUI();
+          closeModal();
+          showToast(
+            state.apiKey
+              ? 'Live API key saved. Ready for queue.fal.run & fal.run requests.'
+              : 'Switched to Demo Simulation mode.',
+            'success'
+          );
+        });
+      }
+
+      if (el.resetDemoBtn) {
+        el.resetDemoBtn.addEventListener('click', () => {
+          state.credits = 25.00;
+          localStorage.setItem('frameforge_credits', '25.00');
+          updateApiModeUI();
+          showToast('Demo simulation balance reset to $25.00.', 'success');
+        });
+      }
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', initStudio);
+  </script>
+</body>
+</html>
