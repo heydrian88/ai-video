@@ -122,20 +122,39 @@
         <div>
           <div class="flex items-center gap-2">
             <span class="font-bold tracking-wider text-white text-base sm:text-lg">FRAMEFORGE <span class="text-transparent bg-clip-text bg-gradient-to-r from-forge-400 to-cyan-400">AI</span></span>
-            <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-forge-500/15 text-forge-400 border border-forge-500/30">Studio v2.4</span>
+            <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-forge-500/15 text-forge-400 border border-forge-500/30">Studio v2.5</span>
           </div>
           <p class="text-[11px] text-slate-400 hidden sm:block">Asynchronous Neural Video Synthesis Engine</p>
         </div>
       </div>
 
-      <!-- Center / Right Controls: Provider Selector & API Status Badge -->
-      <div class="flex items-center gap-2.5 sm:gap-4 flex-wrap">
+      <!-- Center / Right Controls: Workspace Nav, Guide Button, Provider Selector & API Status Badge -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
         
+        <!-- Workspace View Switcher: Production Studio vs Character Casting Hub -->
+        <nav class="flex items-center bg-obsidian-950 border border-slate-800 rounded-xl p-1">
+          <button id="navStudioViewBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-forge-600 text-white shadow-sm transition-all flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-clapperboard"></i>
+            <span>Production Studio</span>
+          </button>
+          <button id="navCharacterHubBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-users-viewfinder text-cyan-400"></i>
+            <span>Character Hub</span>
+            <span id="approvedCharCountPill" class="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.2 rounded-full">3</span>
+          </button>
+        </nav>
+
+        <!-- Step-by-Step Guide Trigger Button -->
+        <button id="openGuideModalBtn" type="button" class="flex items-center gap-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/35 text-cyan-300 hover:text-white transition-all rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer">
+          <i class="fa-solid fa-book-open"></i>
+          <span>Step-by-Step Guide</span>
+        </button>
+
         <!-- API Provider Selector -->
-        <div class="flex items-center bg-obsidian-800 border border-slate-700/80 rounded-xl px-2.5 py-1.5">
-          <label for="providerSelect" class="text-xs text-slate-400 mr-2 hidden md:inline">Provider:</label>
+        <div class="hidden xl:flex items-center bg-obsidian-800 border border-slate-700/80 rounded-xl px-2.5 py-1.5">
+          <label for="providerSelect" class="text-xs text-slate-400 mr-2">Provider:</label>
           <i class="fa-solid fa-server text-forge-400 text-xs mr-2"></i>
-          <select id="providerSelect" class="bg-transparent text-xs sm:text-sm font-medium text-slate-100 focus:outline-none cursor-pointer pr-1">
+          <select id="providerSelect" class="bg-transparent text-xs font-medium text-slate-100 focus:outline-none cursor-pointer pr-1">
             <option value="fal" class="bg-obsidian-800 text-slate-100">fal.ai Queue API</option>
             <option value="replicate" class="bg-obsidian-800 text-slate-100">Replicate Predictions</option>
             <option value="gemini" class="bg-obsidian-800 text-slate-100">Gemini Omni 1.2 Flash</option>
@@ -143,7 +162,7 @@
         </div>
 
         <!-- Simulated Credit Balance / Mode Badge Button -->
-        <button id="openApiModalBtn" type="button" class="flex items-center gap-2.5 bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700/80 hover:border-forge-500/50 transition-all rounded-xl px-3 py-1.5 text-left group">
+        <button id="openApiModalBtn" type="button" class="flex items-center gap-2.5 bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700/80 hover:border-forge-500/50 transition-all rounded-xl px-3 py-1.5 text-left group cursor-pointer">
           <span id="modeStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]"></span>
           <div class="flex flex-col">
             <div class="flex items-center gap-1.5">
@@ -158,8 +177,65 @@
     </div>
   </header>
 
+  <!-- Interactive Collapsible 4-Step Quick-Start Workflow Bar -->
+  <div id="workflowGuideBanner" class="max-w-[1800px] w-full mx-auto px-3 lg:px-4 pt-3">
+    <div class="bg-gradient-to-r from-obsidian-900 via-indigo-950/30 to-obsidian-900 border border-slate-800/90 rounded-2xl p-3 sm:px-4 flex flex-col gap-2.5 shadow-lg">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-5 h-5 rounded-md bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-[11px]">
+            <i class="fa-solid fa-route"></i>
+          </span>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-200">Quick-Start Workflow: How to Create Your AI Video</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <button id="bannerOpenFullGuideBtn" type="button" class="text-[11px] font-semibold text-cyan-400 hover:text-cyan-300 underline cursor-pointer">
+            View Detailed Guide
+          </button>
+          <button id="dismissWorkflowBannerBtn" type="button" class="text-slate-500 hover:text-slate-300 text-xs cursor-pointer" title="Hide Quick-Start Bar">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Interactive Pipeline Step Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <button type="button" id="quickStep1Btn" class="flex items-center gap-2.5 bg-obsidian-950/90 hover:bg-obsidian-800 border border-slate-800 hover:border-cyan-500/40 rounded-xl p-2.5 text-left transition-all group cursor-pointer">
+          <span class="w-6 h-6 rounded-lg bg-cyan-500/15 text-cyan-300 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0">1</span>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-white group-hover:text-cyan-300 truncate">Cast & Approve Character</p>
+            <p class="text-[10px] text-slate-400 truncate">Generate 3-angle cast or lock an avatar</p>
+          </div>
+        </button>
+
+        <button type="button" id="quickStep2Btn" class="flex items-center gap-2.5 bg-obsidian-950/90 hover:bg-obsidian-800 border border-slate-800 hover:border-indigo-500/40 rounded-xl p-2.5 text-left transition-all group cursor-pointer">
+          <span class="w-6 h-6 rounded-lg bg-indigo-500/15 text-indigo-300 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0">2</span>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-white group-hover:text-indigo-300 truncate">Render Concept Stills</p>
+            <p class="text-[10px] text-slate-400 truncate">Turn photo + scene prompt into stills</p>
+          </div>
+        </button>
+
+        <button type="button" id="quickStep3Btn" class="flex items-center gap-2.5 bg-obsidian-950/90 hover:bg-obsidian-800 border border-slate-800 hover:border-forge-500/40 rounded-xl p-2.5 text-left transition-all group cursor-pointer">
+          <span class="w-6 h-6 rounded-lg bg-forge-500/15 text-forge-300 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0">3</span>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-white group-hover:text-forge-300 truncate">Animate into Video</p>
+            <p class="text-[10px] text-slate-400 truncate">Use Text2Vid or Img2Vid + camera motion</p>
+          </div>
+        </button>
+
+        <button type="button" id="quickStep4Btn" class="flex items-center gap-2.5 bg-obsidian-950/90 hover:bg-obsidian-800 border border-slate-800 hover:border-emerald-500/40 rounded-xl p-2.5 text-left transition-all group cursor-pointer">
+          <span class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-300 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0">4</span>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-white group-hover:text-emerald-300 truncate">Extend & Download MP4</p>
+            <p class="text-[10px] text-slate-400 truncate">Add +5s or save MP4 from Preview Stage</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Workspace Layout (Responsive 3-Pane Studio) -->
-  <main class="flex-1 max-w-[1800px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-4 p-3 lg:p-4">
+  <main id="studioWorkspaceView" class="flex-1 max-w-[1800px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-4 p-3 lg:p-4">
 
     <!-- LEFT CONTROL PANEL (4 Columns on Desktop) -->
     <section class="lg:col-span-4 xl:col-span-3 bg-obsidian-900 border border-slate-800/90 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-xl h-fit lg:sticky lg:top-[76px]">
@@ -474,6 +550,10 @@
               <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
                 Start in <strong class="text-cyan-300">Step 1: Stills</strong> to turn a reference photo into photorealistic concept frames, or jump straight into <strong class="text-slate-200">Text2Vid / Img2Vid</strong>.
               </p>
+              <button id="emptyStageOpenGuideBtn" type="button" class="mt-1 px-3.5 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-cyan-300 border border-cyan-500/30 transition-all flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-book-open"></i>
+                <span>Open Step-by-Step Guide</span>
+              </button>
             </div>
 
             <!-- 2. Asynchronous Job Queue Progress Overlay -->
@@ -603,6 +683,219 @@
 
   </main>
 
+  <!-- DEDICATED CHARACTER CASTING & APPROVAL HUB PAGE VIEW -->
+  <section id="characterHubView" class="hidden flex-1 max-w-[1800px] w-full mx-auto p-3 lg:p-5 flex-col gap-5">
+    
+    <!-- Hub Top Banner & Stats -->
+    <div class="bg-obsidian-900 border border-slate-800/90 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-forge-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-xl">
+          <i class="fa-solid fa-id-card-clip"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold text-white">Character Casting & Approval Studio</h1>
+            <span class="text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">Identity Roster</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Generate 3-angle character turnaround sheets, review visual consistency, and approve cast members for video production.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Filter Roster Status -->
+        <div class="flex items-center bg-obsidian-950 border border-slate-800 rounded-xl p-1 text-xs font-medium">
+          <button type="button" class="char-hub-filter active px-3 py-1.5 rounded-lg bg-obsidian-800 text-white transition-all cursor-pointer" data-status="all">All Cast</button>
+          <button type="button" class="char-hub-filter px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all cursor-pointer" data-status="approved">Approved Only</button>
+          <button type="button" class="char-hub-filter px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all cursor-pointer" data-status="pending">Pending Review</button>
+        </div>
+
+        <button id="hubOpenNewCharBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-forge-600 to-cyan-500 hover:from-forge-500 hover:to-cyan-400 text-white shadow-lg shadow-forge-600/25 flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Generate / Add Character</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Character Grid & AI Sheet Generator -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+      
+      <!-- Left: AI Character Sheet Generator Panel -->
+      <div class="xl:col-span-4 bg-obsidian-900 border border-slate-800/90 rounded-2xl p-5 flex flex-col gap-4 shadow-xl h-fit">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-sparkles text-cyan-400"></i>
+            <h2 class="text-sm font-bold text-white">AI Character Sheet Forge</h2>
+          </div>
+          <span class="text-[10px] font-mono text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-2 py-0.5 rounded">3-Angle Turnaround</span>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="hubCharName" class="text-xs font-semibold text-slate-300">Character Name *</label>
+          <input id="hubCharName" type="text" placeholder="e.g., Sergeant Riven" class="bg-obsidian-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="flex flex-col gap-1.5">
+            <label for="hubCharRole" class="text-xs font-semibold text-slate-300">Role / Archetype</label>
+            <input id="hubCharRole" type="text" placeholder="e.g., Starfighter Pilot" class="bg-obsidian-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="hubCharStyle" class="text-xs font-semibold text-slate-300">Visual Look</label>
+            <select id="hubCharStyle" class="bg-obsidian-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none cursor-pointer">
+              <option value="Photorealistic Cinema 35mm">Photorealistic Cinema 35mm</option>
+              <option value="Cyberpunk Neon Noir">Cyberpunk Neon Noir</option>
+              <option value="High-Fantasy Unreal 5">High-Fantasy Unreal 5</option>
+              <option value="Stylized 3D Animation">Stylized 3D Animation</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="hubCharPrompt" class="text-xs font-semibold text-slate-300">Physical Traits & Wardrobe Prompt *</label>
+          <textarea id="hubCharPrompt" rows="3" placeholder="Describe face, hair, age, outfit, and signature props..." class="bg-obsidian-950 border border-slate-700 focus:border-cyan-400 rounded-xl p-3 text-xs sm:text-sm text-white focus:outline-none resize-none leading-relaxed"></textarea>
+        </div>
+
+        <!-- Optional Base Reference Photo -->
+        <div class="flex items-center justify-between bg-obsidian-950 border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center gap-2.5">
+            <img id="hubRefThumb" src="" alt="" class="hidden w-10 h-10 rounded-lg object-cover border border-cyan-500/40" />
+            <div>
+              <p class="text-xs font-semibold text-slate-200">Face / Outfit Reference (Optional)</p>
+              <p id="hubRefStatusText" class="text-[11px] text-slate-500">Upload a base photo to match likeness</p>
+            </div>
+          </div>
+          <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-cyan-300 border border-slate-700 cursor-pointer">
+            <input id="hubRefFileInput" type="file" accept="image/*" class="hidden" />
+            <span>Upload</span>
+          </label>
+        </div>
+
+        <button id="hubGenerateCharBtn" type="button" class="w-full py-3 px-4 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-cyan-600 via-indigo-500 to-forge-600 hover:from-cyan-500 hover:to-forge-500 shadow-lg shadow-cyan-600/20 flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Generate 3-Angle Character Sheet</span>
+        </button>
+      </div>
+
+      <!-- Right: Approved & Generated Character Roster Grid -->
+      <div class="xl:col-span-8 flex flex-col gap-4">
+        <div id="characterHubGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- STEP-BY-STEP VIDEO PRODUCTION GUIDE MODAL -->
+  <div id="stepGuideModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-obsidian-900 border border-slate-700/90 rounded-2xl max-w-3xl w-full p-6 shadow-2xl flex flex-col gap-5 max-h-[92vh] overflow-y-auto">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3.5">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-forge-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400">
+            <i class="fa-solid fa-book-open text-base"></i>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-white">Step-by-Step Guide: Creating an AI Video</h3>
+            <p class="text-xs text-slate-400">Follow this 5-step studio pipeline for consistent characters and cinematic motion</p>
+          </div>
+        </div>
+        <button id="closeGuideModalBtn" type="button" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-obsidian-800 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- 5 Detailed Steps -->
+      <div class="flex flex-col gap-3.5">
+        
+        <!-- Step 1 -->
+        <div class="bg-obsidian-950 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">01</span>
+            <div>
+              <h4 class="text-sm font-bold text-white">Create & Approve Your Character (Optional)</h4>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                Open the <strong class="text-slate-200">Character Hub</strong> in the top header to generate a 3-angle turnaround sheet or upload your own portraits. Click <strong class="text-emerald-300">Approve Character</strong> and <strong class="text-cyan-300">Use in Video Studio</strong> so the AI keeps your character's face and outfit consistent across every shot.
+              </p>
+            </div>
+          </div>
+          <button type="button" data-guide-action="step1" class="guide-jump-btn flex-shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-cyan-300 border border-cyan-500/30 cursor-pointer">
+            Go to Character Hub →
+          </button>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="bg-obsidian-950 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="w-7 h-7 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">02</span>
+            <div>
+              <h4 class="text-sm font-bold text-white">Generate Photorealistic Concept Stills (Step 1: Stills)</h4>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                Switch to the <strong class="text-cyan-300">Step 1: Stills</strong> tab, upload a reference photo (or click <em>Use Locked Char</em>), pick a lens preset like <code class="text-cyan-300">+ 35mm Anamorphic</code>, and click <strong class="text-white">Generate Photorealistic Stills</strong>. When your stills appear, click <strong class="text-forge-300">Animate in Video →</strong> on your favorite frame.
+              </p>
+            </div>
+          </div>
+          <button type="button" data-guide-action="step2" class="guide-jump-btn flex-shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-indigo-300 border border-indigo-500/30 cursor-pointer">
+            Open Stills Studio →
+          </button>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="bg-obsidian-950 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="w-7 h-7 rounded-lg bg-forge-500/15 border border-forge-500/30 text-forge-300 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">03</span>
+            <div>
+              <h4 class="text-sm font-bold text-white">Write a Camera & Action Prompt</h4>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                In <strong class="text-white">Step 2A: Text2Vid</strong> or <strong class="text-white">Step 2B: Img2Vid</strong>, describe <em>movement</em> rather than static traits—for example: <em class="text-slate-300">"Slow dolly zoom as rain falls, neon reflections shimmer, character turns toward camera."</em> Choose your aspect ratio (<code class="text-slate-300">16:9</code> or <code class="text-slate-300">9:16</code>), resolution (<code class="text-slate-300">480p</code> for fast drafts), and clip length.
+              </p>
+            </div>
+          </div>
+          <button type="button" data-guide-action="step3" class="guide-jump-btn flex-shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-forge-300 border border-forge-500/30 cursor-pointer">
+            Go to Video Mode →
+          </button>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="bg-obsidian-950 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">04</span>
+            <div>
+              <h4 class="text-sm font-bold text-white">Choose Demo Simulation or Live Cloud API</h4>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                By default, the studio runs in <strong class="text-amber-300">Free Demo Simulation Mode</strong> ($25.00 resettable credits) using sample clips so you can test the interface at $0 cost. To render brand-new AI videos from your prompts, click <strong class="text-white">Demo Simulation</strong> in the top-right header and paste a <strong class="text-emerald-300">fal.ai API Key</strong>.
+              </p>
+            </div>
+          </div>
+          <button type="button" data-guide-action="step4" class="guide-jump-btn flex-shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-amber-300 border border-amber-500/30 cursor-pointer">
+            API Key Settings →
+          </button>
+        </div>
+
+        <!-- Step 5 -->
+        <div class="bg-obsidian-950 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">05</span>
+            <div>
+              <h4 class="text-sm font-bold text-white">Preview, Extend (+5s), and Download MP4</h4>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                Once the 4-stage render finishes, your video plays in the center <strong class="text-white">Preview Viewport</strong> and saves to the <strong class="text-white">Studio Gallery</strong> on the right. Click <strong class="text-cyan-300">Extend Clip (+5s)</strong> to continue the shot or <strong class="text-emerald-300">Download MP4</strong> to save it locally.
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="flex items-center justify-end pt-2 border-t border-slate-800">
+        <button id="gotItCloseGuideBtn" type="button" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-forge-600 to-cyan-500 text-white shadow-md cursor-pointer">
+          Got It — Start Creating
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Full-Screen Lightbox Zoom Modal for Concept Stills -->
   <div id="stillLightboxModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
     <div class="relative max-w-5xl w-full bg-obsidian-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
@@ -702,15 +995,53 @@
     </div>
   </div>
 
+  <!-- API Credentials & Simulation Settings Modal -->
+  <div id="apiSettingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-obsidian-900 border border-slate-700/90 rounded-2xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-forge-500/15 flex items-center justify-center text-forge-400">
+            <i class="fa-solid fa-key"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">API & Simulation Settings</h3>
+            <p class="text-xs text-slate-400">Configure live fal.ai key or reset demo balance</p>
+          </div>
+        </div>
+        <button id="closeApiModalBtn" type="button" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-obsidian-800">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="apiKeyInput" class="text-xs font-semibold text-slate-300">fal.ai API Key (Optional)</label>
+        <div class="relative">
+          <input id="apiKeyInput" type="password" placeholder="key_..." class="w-full bg-obsidian-950 border border-slate-700 focus:border-forge-500 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-white focus:outline-none font-mono" />
+          <button id="toggleKeyVisibilityBtn" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+            <i class="fa-regular fa-eye"></i>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500">Leave blank to run in free Demo Simulation Mode ($25.00 credit).</p>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+        <button id="resetDemoBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-amber-300 border border-amber-500/30 cursor-pointer">
+          Reset $25 Demo Balance
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="cancelModalBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-obsidian-800">Cancel</button>
+          <button id="saveApiKeyBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-forge-600 hover:bg-forge-500 text-white cursor-pointer">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Application Logic -->
   <script>
     /**
      * FRAMEFORGE AI - Video & Concept Stills Generation Studio
-     * Includes Concept Stills Studio (HTML5 Canvas Photorealistic Variation Engine + fal.ai Image-to-Image),
-     * Custom Character Locker, Text-to-Video, Image-to-Video, and persistent localStorage Gallery.
      */
 
-    // Reliable public HTML5 sample MP4 URLs
     const SAMPLE_VIDEOS = [
       {
         keywords: ['cyberpunk', 'tokyo', 'rain', 'neon', 'night', 'city'],
@@ -730,7 +1061,6 @@
       }
     ];
 
-    // Helper to create crisp SVG Avatar Data URIs for starter characters
     function makeAvatarSvg(bg1, bg2, initials, accent) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
         <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
@@ -747,30 +1077,49 @@
         id: 'char-maya',
         name: 'Maya',
         role: 'Neo-Tokyo Investigator',
+        status: 'approved',
+        style: 'Cyberpunk Neon Noir',
         trigger: 'Maya, 27-year-old East Asian woman with sleek black bob hair, translucent yellow techwear rain jacket, subtle neon rim light',
-        refs: [makeAvatarSvg('#1e1b4b', '#0e7490', 'MY', '#22d3ee')]
+        refs: [
+          makeAvatarSvg('#1e1b4b', '#0e7490', 'MY-1', '#22d3ee'),
+          makeAvatarSvg('#0f172a', '#155e75', 'MY-2', '#38bdf8'),
+          makeAvatarSvg('#172554', '#0891b2', 'MY-3', '#67e8f9')
+        ]
       },
       {
         id: 'char-kaelen',
         name: 'Kaelen',
         role: 'Wasteland Nomad',
+        status: 'approved',
+        style: 'Photorealistic Cinema 35mm',
         trigger: 'Kaelen, rugged 34-year-old man with weathered charcoal cloak, brass goggles on forehead, warm desert sunset lighting',
-        refs: [makeAvatarSvg('#451a03', '#7c2d12', 'KL', '#fb923c')]
+        refs: [
+          makeAvatarSvg('#451a03', '#7c2d12', 'KL-1', '#fb923c'),
+          makeAvatarSvg('#292524', '#9a3412', 'KL-2', '#fdba74'),
+          makeAvatarSvg('#431407', '#b45309', 'KL-3', '#fcd34d')
+        ]
       },
       {
         id: 'char-lyra',
         name: 'Lyra-7',
         role: 'Synthetic Android',
+        status: 'approved',
+        style: 'Stylized 3D Animation',
         trigger: 'Lyra-7, porcelain-skinned humanoid android with glowing indigo circuitry lines along cheekbones, minimalist white chrome suit',
-        refs: [makeAvatarSvg('#311042', '#4f46e5', 'L7', '#a855f7')]
+        refs: [
+          makeAvatarSvg('#311042', '#4f46e5', 'L7-1', '#a855f7'),
+          makeAvatarSvg('#1e1b4b', '#6d28d9', 'L7-2', '#c084fc'),
+          makeAvatarSvg('#2e1065', '#4338ca', 'L7-3', '#e879f9')
+        ]
       }
     ];
 
-    // Application State
     const state = {
-      mode: 'text-to-video', // 'concept-stills' | 'text-to-video' | 'image-to-video'
+      activePage: 'studio',
+      charHubFilter: 'all',
+      hubRefDataUrl: null,
+      mode: 'text-to-video',
       provider: 'fal',
-      // Video Settings
       model: 'veo-3.1',
       modelName: 'Veo 3.1 (Cinematic + Audio)',
       falEndpoint: 'fal-ai/veo3',
@@ -780,7 +1129,6 @@
       duration: 5,
       nativeAudio: true,
       uploadedImageDataUrl: null,
-      // Concept Stills Settings
       stillModel: 'nano-banana-2',
       stillModelName: 'Nano Banana 2 (Gemini 3.1 Flash Image)',
       stillFalEndpoint: 'fal-ai/nano-banana-2/edit',
@@ -790,7 +1138,6 @@
       refStrength: 0.72,
       stillBatchCount: 2,
       currentStillsBatch: [],
-      // Shared Settings
       aspectRatio: '16:9',
       apiKey: localStorage.getItem('frameforge_api_key') || '',
       credits: parseFloat(localStorage.getItem('frameforge_credits') || '25.00'),
@@ -804,8 +1151,38 @@
       lightboxStill: null
     };
 
-    // DOM Element References
     const el = {
+      navStudioViewBtn: document.getElementById('navStudioViewBtn'),
+      navCharacterHubBtn: document.getElementById('navCharacterHubBtn'),
+      approvedCharCountPill: document.getElementById('approvedCharCountPill'),
+      openGuideModalBtn: document.getElementById('openGuideModalBtn'),
+      workflowGuideBanner: document.getElementById('workflowGuideBanner'),
+      bannerOpenFullGuideBtn: document.getElementById('bannerOpenFullGuideBtn'),
+      dismissWorkflowBannerBtn: document.getElementById('dismissWorkflowBannerBtn'),
+      quickStep1Btn: document.getElementById('quickStep1Btn'),
+      quickStep2Btn: document.getElementById('quickStep2Btn'),
+      quickStep3Btn: document.getElementById('quickStep3Btn'),
+      quickStep4Btn: document.getElementById('quickStep4Btn'),
+      emptyStageOpenGuideBtn: document.getElementById('emptyStageOpenGuideBtn'),
+      stepGuideModal: document.getElementById('stepGuideModal'),
+      closeGuideModalBtn: document.getElementById('closeGuideModalBtn'),
+      gotItCloseGuideBtn: document.getElementById('gotItCloseGuideBtn'),
+      guideJumpBtns: document.querySelectorAll('.guide-jump-btn'),
+
+      studioWorkspaceView: document.getElementById('studioWorkspaceView'),
+      characterHubView: document.getElementById('characterHubView'),
+      characterHubGrid: document.getElementById('characterHubGrid'),
+      charHubFilters: document.querySelectorAll('.char-hub-filter'),
+      hubOpenNewCharBtn: document.getElementById('hubOpenNewCharBtn'),
+      hubCharName: document.getElementById('hubCharName'),
+      hubCharRole: document.getElementById('hubCharRole'),
+      hubCharStyle: document.getElementById('hubCharStyle'),
+      hubCharPrompt: document.getElementById('hubCharPrompt'),
+      hubRefFileInput: document.getElementById('hubRefFileInput'),
+      hubRefThumb: document.getElementById('hubRefThumb'),
+      hubRefStatusText: document.getElementById('hubRefStatusText'),
+      hubGenerateCharBtn: document.getElementById('hubGenerateCharBtn'),
+
       providerSelect: document.getElementById('providerSelect'),
       openApiModalBtn: document.getElementById('openApiModalBtn'),
       modeStatusDot: document.getElementById('modeStatusDot'),
@@ -816,14 +1193,12 @@
       tabTextToVideo: document.getElementById('tabTextToVideo'),
       tabImageToVideo: document.getElementById('tabImageToVideo'),
 
-      // Character Locker
       characterLockerStrip: document.getElementById('characterLockerStrip'),
       openNewCharModalBtn: document.getElementById('openNewCharModalBtn'),
       activeCharBanner: document.getElementById('activeCharBanner'),
       activeCharName: document.getElementById('activeCharName'),
       unlockCharBtn: document.getElementById('unlockCharBtn'),
 
-      // Concept Stills Controls
       conceptStillsUploadContainer: document.getElementById('conceptStillsUploadContainer'),
       useCharPhotoForStillBtn: document.getElementById('useCharPhotoForStillBtn'),
       clearStillRefBtn: document.getElementById('clearStillRefBtn'),
@@ -842,7 +1217,6 @@
       stillBatchContainer: document.getElementById('stillBatchContainer'),
       batchBtns: document.querySelectorAll('.batch-btn'),
 
-      // Video Controls
       imageUploadContainer: document.getElementById('imageUploadContainer'),
       dropZone: document.getElementById('dropZone'),
       imageFileInput: document.getElementById('imageFileInput'),
@@ -870,7 +1244,6 @@
       generateBtnIcon: document.getElementById('generateBtnIcon'),
       generateBtnText: document.getElementById('generateBtnText'),
 
-      // Center Stage
       viewportStageTitle: document.getElementById('viewportStageTitle'),
       viewportRatioTag: document.getElementById('viewportRatioTag'),
       activeJobHeaderBadge: document.getElementById('activeJobHeaderBadge'),
@@ -891,7 +1264,6 @@
       mainVideoPlayer: document.getElementById('mainVideoPlayer'),
       conceptStillsStageGrid: document.getElementById('conceptStillsStageGrid'),
 
-      // Metadata Bars
       videoMetaPanel: document.getElementById('videoMetaPanel'),
       metaModelTag: document.getElementById('metaModelTag'),
       metaSpecsTag: document.getElementById('metaSpecsTag'),
@@ -908,13 +1280,11 @@
       stillsPromptText: document.getElementById('stillsPromptText'),
       copyStillPromptBtn: document.getElementById('copyStillPromptBtn'),
 
-      // Gallery
       historyListContainer: document.getElementById('historyListContainer'),
       historyCountBadge: document.getElementById('historyCountBadge'),
       clearHistoryBtn: document.getElementById('clearHistoryBtn'),
       galleryFilterBtns: document.querySelectorAll('.gallery-filter-btn'),
 
-      // Lightbox Modal
       stillLightboxModal: document.getElementById('stillLightboxModal'),
       closeLightboxBtn: document.getElementById('closeLightboxBtn'),
       lightboxTitle: document.getElementById('lightboxTitle'),
@@ -923,7 +1293,6 @@
       lightboxSendToVideoBtn: document.getElementById('lightboxSendToVideoBtn'),
       lightboxDownloadBtn: document.getElementById('lightboxDownloadBtn'),
 
-      // New Character Modal
       newCharacterModal: document.getElementById('newCharacterModal'),
       closeNewCharModalBtn: document.getElementById('closeNewCharModalBtn'),
       cancelNewCharBtn: document.getElementById('cancelNewCharBtn'),
@@ -934,7 +1303,6 @@
       charRefInputs: document.querySelectorAll('.char-ref-input'),
       saveNewCharBtn: document.getElementById('saveNewCharBtn'),
 
-      // API Settings Modal
       apiSettingsModal: document.getElementById('apiSettingsModal'),
       closeApiModalBtn: document.getElementById('closeApiModalBtn'),
       cancelModalBtn: document.getElementById('cancelModalBtn'),
@@ -945,30 +1313,293 @@
       toastContainer: document.getElementById('toastContainer')
     };
 
-    /**
-     * Initialize Studio
-     */
-    function initStudio() {
-      loadCharactersFromStorage();
-      loadHistoryFromStorage();
-      updateApiModeUI();
-      updateCostEstimate();
-      updateViewportAspect();
-      bindEvents();
-
-      if (state.history.length > 0) {
-        const latest = state.history[0];
-        if (latest.type === 'still') {
-          displayConceptStillsBatch(latest.stills, latest);
-        } else {
-          loadClipIntoViewport(latest, false);
-        }
+    function switchWorkspacePage(pageName) {
+      state.activePage = pageName;
+      if (pageName === 'character-hub') {
+        el.studioWorkspaceView.classList.add('hidden');
+        el.characterHubView.classList.remove('hidden');
+        el.characterHubView.classList.add('flex');
+        el.navCharacterHubBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-cyan-600 to-forge-600 text-white shadow-sm transition-all flex items-center gap-1.5 cursor-pointer';
+        el.navStudioViewBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer';
+        renderCharacterHubGrid();
+      } else {
+        el.characterHubView.classList.add('hidden');
+        el.characterHubView.classList.remove('flex');
+        el.studioWorkspaceView.classList.remove('hidden');
+        el.navStudioViewBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-forge-600 text-white shadow-sm transition-all flex items-center gap-1.5 cursor-pointer';
+        el.navCharacterHubBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer';
       }
     }
 
-    /**
-     * Toast Notification
-     */
+    function loadCharactersFromStorage() {
+      try {
+        const raw = localStorage.getItem('frameforge_characters');
+        state.characters = raw ? JSON.parse(raw) : [...DEFAULT_CHARACTERS];
+        state.characters = state.characters.map(c => ({
+          status: 'approved',
+          style: 'Photorealistic Cinema 35mm',
+          ...c
+        }));
+      } catch (e) {
+        state.characters = [...DEFAULT_CHARACTERS];
+      }
+      renderCharacterLocker();
+      renderCharacterHubGrid();
+    }
+
+    function saveCharactersToStorage() {
+      try {
+        localStorage.setItem('frameforge_characters', JSON.stringify(state.characters));
+      } catch (e) {
+        console.warn('Storage quota exceeded for characters.');
+      }
+      updateApprovedCharCounter();
+    }
+
+    function updateApprovedCharCounter() {
+      const approvedCount = state.characters.filter(c => c.status === 'approved').length;
+      if (el.approvedCharCountPill) {
+        el.approvedCharCountPill.textContent = approvedCount;
+      }
+    }
+
+    function getActiveCharacter() {
+      return state.characters.find(c => c.id === state.activeCharacterId) || null;
+    }
+
+    function renderCharacterLocker() {
+      updateApprovedCharCounter();
+      el.characterLockerStrip.innerHTML = '';
+      const sortedChars = [...state.characters].sort((a, b) => (a.status === 'approved' ? -1 : 1));
+      sortedChars.forEach((char) => {
+        const isSelected = char.id === state.activeCharacterId;
+        const isApproved = char.status === 'approved';
+        const avatarSrc = (char.refs && char.refs[0]) ? char.refs[0] : makeAvatarSvg('#1e293b', '#334155', char.name.slice(0, 2).toUpperCase(), '#38bdf8');
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `flex-shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
+          isSelected
+            ? 'bg-forge-500/20 border-forge-400 text-white shadow-sm'
+            : 'bg-obsidian-900 hover:bg-obsidian-800 border-slate-800 text-slate-300'
+        }`;
+        chip.innerHTML = `
+          <div class="relative">
+            <img src="${avatarSrc}" alt="${char.name}" class="w-7 h-7 rounded-lg object-cover border border-white/15" />
+            ${isApproved ? '<span class="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 border border-obsidian-950 flex items-center justify-center text-[7px] text-white"><i class="fa-solid fa-check"></i></span>' : ''}
+          </div>
+          <div class="pr-1">
+            <p class="text-xs font-semibold leading-tight">${char.name}</p>
+            <p class="text-[9px] text-slate-400 truncate max-w-[74px]">${char.role || 'Custom'}</p>
+          </div>
+        `;
+        chip.addEventListener('click', () => {
+          if (state.activeCharacterId === char.id) {
+            state.activeCharacterId = null;
+            showToast(`Unlocked ${char.name}.`, 'info');
+          } else {
+            state.activeCharacterId = char.id;
+            showToast(`Character "${char.name}" locked for consistency.`, 'success');
+          }
+          renderCharacterLocker();
+        });
+        el.characterLockerStrip.appendChild(chip);
+      });
+
+      const activeChar = getActiveCharacter();
+      if (activeChar) {
+        el.activeCharBanner.classList.remove('hidden');
+        el.activeCharBanner.classList.add('flex');
+        el.activeCharName.textContent = activeChar.name;
+      } else {
+        el.activeCharBanner.classList.add('hidden');
+        el.activeCharBanner.classList.remove('flex');
+      }
+      updateUseCharPhotoBtnVisibility();
+    }
+
+    function renderCharacterHubGrid() {
+      if (!el.characterHubGrid) return;
+      updateApprovedCharCounter();
+
+      const filtered = state.characters.filter(c => {
+        if (state.charHubFilter === 'approved') return c.status === 'approved';
+        if (state.charHubFilter === 'pending') return c.status !== 'approved';
+        return true;
+      });
+
+      el.characterHubGrid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        el.characterHubGrid.innerHTML = `
+          <div class="col-span-full bg-obsidian-900 border border-dashed border-slate-800 rounded-2xl p-10 text-center flex flex-col items-center gap-2">
+            <i class="fa-solid fa-users-slash text-slate-600 text-3xl"></i>
+            <p class="text-sm font-semibold text-slate-300">No characters in this filter</p>
+            <p class="text-xs text-slate-500">Use the AI Character Sheet Forge on the left to generate a new 3-angle character.</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach((char) => {
+        const isApproved = char.status === 'approved';
+        const isLocked = char.id === state.activeCharacterId;
+        const angles = ['Front Portrait', 'Side / Action', 'Full Body'];
+
+        const refsHtml = [0, 1, 2].map((idx) => {
+          const src = (char.refs && char.refs[idx])
+            ? char.refs[idx]
+            : makeAvatarSvg('#0f172a', '#1e293b', `${char.name.slice(0, 2).toUpperCase()}-${idx + 1}`, '#64748b');
+          return `
+            <div class="relative aspect-square rounded-xl overflow-hidden bg-obsidian-950 border border-slate-800 group/img">
+              <img src="${src}" alt="${char.name} ${angles[idx]}" class="w-full h-full object-cover" />
+              <span class="absolute bottom-1 left-1 text-[9px] font-mono bg-black/80 text-slate-300 px-1.5 py-0.5 rounded">${angles[idx]}</span>
+            </div>
+          `;
+        }).join('');
+
+        const card = document.createElement('div');
+        card.className = `bg-obsidian-900 border ${isApproved ? 'border-emerald-500/35' : 'border-amber-500/35'} rounded-2xl p-4 flex flex-col gap-3.5 shadow-xl transition-all`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-bold text-white">${char.name}</h3>
+                ${isApproved
+                  ? '<span class="text-[10px] font-mono uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full"><i class="fa-solid fa-circle-check mr-1"></i>Approved</span>'
+                  : '<span class="text-[10px] font-mono uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full"><i class="fa-solid fa-hourglass-half mr-1"></i>Pending Approval</span>'
+                }
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">${char.role || 'Custom Character'} • <span class="text-cyan-400 font-mono text-[11px]">${char.style || 'Cinema 35mm'}</span></p>
+            </div>
+
+            <button type="button" class="hub-del-char-btn text-slate-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-obsidian-800 transition-colors cursor-pointer" title="Delete Character">
+              <i class="fa-regular fa-trash-can text-xs"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            ${refsHtml}
+          </div>
+
+          <div class="bg-obsidian-950 border border-slate-800/90 rounded-xl p-2.5">
+            <span class="block text-[10px] font-mono uppercase tracking-wider text-slate-500 mb-1">Locked Identity Prompt</span>
+            <p class="text-xs text-slate-300 line-clamp-2 leading-relaxed">${char.trigger}</p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
+            <button type="button" class="hub-approve-toggle-btn px-3 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer ${
+              isApproved
+                ? 'bg-obsidian-800 hover:bg-obsidian-700 text-amber-300 border-slate-700'
+                : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500 shadow-sm'
+            }">
+              <i class="fa-solid ${isApproved ? 'fa-rotate-left' : 'fa-check-double'}"></i>
+              <span>${isApproved ? 'Move to Review' : 'Approve Character'}</span>
+            </button>
+
+            <button type="button" class="hub-use-in-studio-btn flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-gradient-to-r from-forge-600 to-cyan-500 hover:from-forge-500 hover:to-cyan-400 text-white shadow-md flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-clapperboard"></i>
+              <span>${isLocked ? 'Active in Studio →' : 'Use in Video Studio →'}</span>
+            </button>
+          </div>
+        `;
+
+        card.querySelector('.hub-approve-toggle-btn').addEventListener('click', () => {
+          char.status = char.status === 'approved' ? 'pending' : 'approved';
+          saveCharactersToStorage();
+          renderCharacterLocker();
+          renderCharacterHubGrid();
+          showToast(
+            char.status === 'approved'
+              ? `"${char.name}" approved for production!`
+              : `"${char.name}" moved back to review.`,
+            char.status === 'approved' ? 'success' : 'info'
+          );
+        });
+
+        card.querySelector('.hub-use-in-studio-btn').addEventListener('click', () => {
+          if (char.status !== 'approved') {
+            char.status = 'approved';
+            saveCharactersToStorage();
+          }
+          state.activeCharacterId = char.id;
+          renderCharacterLocker();
+          switchWorkspacePage('studio');
+          showToast(`"${char.name}" approved & locked into Production Studio!`, 'success');
+        });
+
+        card.querySelector('.hub-del-char-btn').addEventListener('click', () => {
+          state.characters = state.characters.filter(c => c.id !== char.id);
+          if (state.activeCharacterId === char.id) state.activeCharacterId = null;
+          saveCharactersToStorage();
+          renderCharacterLocker();
+          renderCharacterHubGrid();
+          showToast(`Removed "${char.name}" from roster.`, 'info');
+        });
+
+        el.characterHubGrid.appendChild(card);
+      });
+    }
+
+    async function generateThreeAngleCharacterSheet() {
+      const name = el.hubCharName.value.trim();
+      const role = el.hubCharRole.value.trim() || 'Lead Cast';
+      const style = el.hubCharStyle.value;
+      const promptDesc = el.hubCharPrompt.value.trim();
+
+      if (!name || !promptDesc) {
+        showToast('Please enter both a Character Name and Physical Traits description.', 'warning');
+        return;
+      }
+
+      el.hubGenerateCharBtn.disabled = true;
+      el.hubGenerateCharBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>Synthesizing 3-Angle Turnaround...</span>';
+
+      try {
+        const fullTrigger = `${name}, ${promptDesc}, ${style}`;
+        const plates = await synthesizeCanvasConceptStills(
+          state.hubRefDataUrl,
+          `${fullTrigger} — character turnaround sheet`,
+          '1:1',
+          3
+        );
+
+        const newChar = {
+          id: `char-${Date.now()}`,
+          name,
+          role,
+          status: 'pending',
+          style,
+          trigger: fullTrigger,
+          refs: plates.map(p => p.imageUrl)
+        };
+
+        state.characters.unshift(newChar);
+        saveCharactersToStorage();
+        renderCharacterLocker();
+
+        el.hubCharName.value = '';
+        el.hubCharRole.value = '';
+        el.hubCharPrompt.value = '';
+        state.hubRefDataUrl = null;
+        el.hubRefThumb.classList.add('hidden');
+        el.hubRefStatusText.textContent = 'Upload a base photo to match likeness';
+
+        state.charHubFilter = 'all';
+        el.charHubFilters.forEach(b => {
+          b.className = b.dataset.status === 'all'
+            ? 'char-hub-filter active px-3 py-1.5 rounded-lg bg-obsidian-800 text-white transition-all cursor-pointer'
+            : 'char-hub-filter px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all cursor-pointer';
+        });
+
+        renderCharacterHubGrid();
+        showToast(`Generated 3-angle sheet for "${name}"! Review & click Approve Character.`, 'success');
+      } finally {
+        el.hubGenerateCharBtn.disabled = false;
+        el.hubGenerateCharBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span>Generate 3-Angle Character Sheet</span>';
+      }
+    }
+
     function showToast(message, type = 'info') {
       const colors = {
         info: 'bg-obsidian-800 border-slate-700 text-slate-100',
@@ -1009,19 +1640,14 @@
       document.body.removeChild(temp);
     }
 
-    /**
-     * Switch Studio Modes: 'concept-stills' | 'text-to-video' | 'image-to-video'
-     */
     function switchStudioMode(newMode) {
       state.mode = newMode;
 
-      // Reset tab styles
       const inactiveTabClass = 'mode-tab py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 relative cursor-pointer';
       el.tabConceptStills.className = inactiveTabClass;
       el.tabTextToVideo.className = inactiveTabClass;
       el.tabImageToVideo.className = inactiveTabClass;
 
-      // Hide mode-specific panels first
       el.conceptStillsUploadContainer.classList.add('hidden');
       el.conceptStillsUploadContainer.classList.remove('flex');
       el.stillModelContainer.classList.add('hidden');
@@ -1086,75 +1712,6 @@
       updateCostEstimate();
     }
 
-    /**
-     * Character Locker Management
-     */
-    function loadCharactersFromStorage() {
-      try {
-        const raw = localStorage.getItem('frameforge_characters');
-        state.characters = raw ? JSON.parse(raw) : [...DEFAULT_CHARACTERS];
-      } catch (e) {
-        state.characters = [...DEFAULT_CHARACTERS];
-      }
-      renderCharacterLocker();
-    }
-
-    function saveCharactersToStorage() {
-      try {
-        localStorage.setItem('frameforge_characters', JSON.stringify(state.characters));
-      } catch (e) {
-        console.warn('Storage quota exceeded for characters.');
-      }
-    }
-
-    function getActiveCharacter() {
-      return state.characters.find(c => c.id === state.activeCharacterId) || null;
-    }
-
-    function renderCharacterLocker() {
-      el.characterLockerStrip.innerHTML = '';
-      state.characters.forEach((char) => {
-        const isSelected = char.id === state.activeCharacterId;
-        const avatarSrc = (char.refs && char.refs[0]) ? char.refs[0] : makeAvatarSvg('#1e293b', '#334155', char.name.slice(0, 2).toUpperCase(), '#38bdf8');
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = `flex-shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
-          isSelected
-            ? 'bg-forge-500/20 border-forge-400 text-white shadow-sm'
-            : 'bg-obsidian-900 hover:bg-obsidian-800 border-slate-800 text-slate-300'
-        }`;
-        chip.innerHTML = `
-          <img src="${avatarSrc}" alt="${char.name}" class="w-7 h-7 rounded-lg object-cover border border-white/15" />
-          <div class="pr-1">
-            <p class="text-xs font-semibold leading-tight">${char.name}</p>
-            <p class="text-[9px] text-slate-400 truncate max-w-[74px]">${char.role || 'Custom'}</p>
-          </div>
-        `;
-        chip.addEventListener('click', () => {
-          if (state.activeCharacterId === char.id) {
-            state.activeCharacterId = null;
-            showToast(`Unlocked ${char.name}.`, 'info');
-          } else {
-            state.activeCharacterId = char.id;
-            showToast(`Character "${char.name}" locked for consistency.`, 'success');
-          }
-          renderCharacterLocker();
-        });
-        el.characterLockerStrip.appendChild(chip);
-      });
-
-      const activeChar = getActiveCharacter();
-      if (activeChar) {
-        el.activeCharBanner.classList.remove('hidden');
-        el.activeCharBanner.classList.add('flex');
-        el.activeCharName.textContent = activeChar.name;
-      } else {
-        el.activeCharBanner.classList.add('hidden');
-        el.activeCharBanner.classList.remove('flex');
-      }
-      updateUseCharPhotoBtnVisibility();
-    }
-
     function updateUseCharPhotoBtnVisibility() {
       const activeChar = getActiveCharacter();
       if (activeChar && activeChar.refs && activeChar.refs[0] && state.mode === 'concept-stills') {
@@ -1164,9 +1721,6 @@
       }
     }
 
-    /**
-     * Real-Time Cost Calculation
-     */
     function calculateEstimatedCost() {
       if (state.mode === 'concept-stills') {
         return Math.max(0.03, Number((state.stillRate * state.stillBatchCount).toFixed(2)));
@@ -1226,9 +1780,6 @@
       return SAMPLE_VIDEOS[SAMPLE_VIDEOS.length - 1].url;
     }
 
-    /**
-     * File Upload Handlers (Concept Stills Reference & Img2Vid Starting Keyframe)
-     */
     function handleStillRefFile(file) {
       if (!file || !file.type.startsWith('image/')) {
         showToast('Please upload a valid PNG, JPG, or WEBP image.', 'warning');
@@ -1286,11 +1837,6 @@
       el.clearImageBtn.classList.add('hidden');
     }
 
-    /**
-     * HTML5 Canvas Photorealistic Concept Still Synthesizer (Demo Mode)
-     * Transforms the user's actual uploaded reference photo (or synthesizes a high-res scene plate)
-     * with distinct cinematic color grading, anamorphic rim lighting, lens flares, and 35mm film grain.
-     */
     function synthesizeCanvasConceptStills(baseImageSrc, promptText, aspectRatio, count) {
       const lookGrades = [
         {
@@ -1355,12 +1901,10 @@
           canvas.height = height;
           const ctx = canvas.getContext('2d');
 
-          // Base background
           ctx.fillStyle = '#090b10';
           ctx.fillRect(0, 0, width, height);
 
           if (sourceImg) {
-            // Cover-crop user's uploaded reference photo with slight camera framing shift per variation
             ctx.save();
             ctx.filter = grade.filter;
             const scale = Math.max(width / sourceImg.width, height / sourceImg.height) * grade.zoom;
@@ -1371,7 +1915,6 @@
             ctx.drawImage(sourceImg, offsetX, offsetY, drawW, drawH);
             ctx.restore();
           } else {
-            // Synthesize rich atmospheric cinematic scene backdrop if no reference photo was uploaded
             const bgGrad = ctx.createLinearGradient(0, 0, width, height);
             bgGrad.addColorStop(0, '#0f172a');
             bgGrad.addColorStop(0.5, '#1e1b4b');
@@ -1379,7 +1922,6 @@
             ctx.fillStyle = bgGrad;
             ctx.fillRect(0, 0, width, height);
 
-            // Volumetric bokeh orbs
             for (let b = 0; b < 14; b++) {
               const bx = ((b * 197 + i * 83) % width);
               const by = ((b * 131 + i * 59) % height);
@@ -1394,7 +1936,6 @@
             }
           }
 
-          // Cinematic Lighting Overlay Gradient
           const lightGrad = ctx.createLinearGradient(0, 0, 0, height);
           lightGrad.addColorStop(0, grade.tintTop);
           lightGrad.addColorStop(0.5, 'rgba(0,0,0,0.05)');
@@ -1402,7 +1943,6 @@
           ctx.fillStyle = lightGrad;
           ctx.fillRect(0, 0, width, height);
 
-          // Anamorphic Horizontal Lens Streak
           const streakY = height * (0.28 + i * 0.12);
           const streakGrad = ctx.createLinearGradient(0, streakY, width, streakY);
           streakGrad.addColorStop(0, 'rgba(0,0,0,0)');
@@ -1411,14 +1951,12 @@
           ctx.fillStyle = streakGrad;
           ctx.fillRect(0, streakY - 2, width, 4);
 
-          // Subtle Optical Vignette
           const vig = ctx.createRadialGradient(width / 2, height / 2, width * 0.28, width / 2, height / 2, width * 0.72);
           vig.addColorStop(0, 'rgba(0,0,0,0)');
           vig.addColorStop(1, 'rgba(3,5,10,0.68)');
           ctx.fillStyle = vig;
           ctx.fillRect(0, 0, width, height);
 
-          // Subtle 35mm Film Grain Pass
           ctx.fillStyle = 'rgba(255,255,255,0.025)';
           for (let g = 0; g < 900; g++) {
             const gx = (g * 73 + i * 41) % width;
@@ -1426,7 +1964,6 @@
             ctx.fillRect(gx, gy, 1.5, 1.5);
           }
 
-          // Watermark Slate Tag in bottom-right corner
           ctx.fillStyle = 'rgba(7, 8, 12, 0.72)';
           ctx.fillRect(18, height - 42, 310, 26);
           ctx.fillStyle = '#38bdf8';
@@ -1445,9 +1982,6 @@
       });
     }
 
-    /**
-     * Master Generation Trigger (Routes between Concept Stills Studio and Video Synthesis)
-     */
     async function triggerGeneration(isExtension = false) {
       if (state.isGenerating) return;
 
@@ -1464,7 +1998,6 @@
         return;
       }
 
-      // Inject Active Locked Character trigger automatically
       const activeChar = getActiveCharacter();
       const effectivePrompt = activeChar
         ? `[Character: ${activeChar.trigger}] ${rawPrompt}`
@@ -1489,7 +2022,6 @@
         return;
       }
 
-      // Lock UI
       state.isGenerating = true;
       el.generateBtn.disabled = true;
       el.generateBtnText.textContent = state.mode === 'concept-stills' ? 'Rendering Stills...' : 'Synthesizing...';
@@ -1500,7 +2032,6 @@
       el.activeJobHeaderBadge.classList.remove('hidden');
       el.activeJobHeaderBadge.classList.add('flex');
 
-      // Show aspect frame with progress overlay
       el.conceptStillsStageGrid.classList.add('hidden');
       el.aspectFrameWrapper.classList.remove('hidden');
       el.emptyStageState.classList.add('hidden');
@@ -1534,9 +2065,6 @@
       }
     }
 
-    /**
-     * Concept Stills Generation Flow (Live fal.ai Image-to-Image OR Canvas Photorealistic Simulation)
-     */
     async function handleConceptStillsGeneration(jobId, effectivePrompt, displayPrompt, cost, activeChar) {
       let generatedStills = [];
 
@@ -1580,7 +2108,6 @@
           aspectRatio: state.aspectRatio
         }));
       } else {
-        // Demo Mode: Multi-step visual queue + HTML5 Canvas Photorealistic Variation Engine
         setQueueProgressUI(22, 'Queued', 'Analyzing Reference Composition', 'Extracting subject geometry & lighting cues...', 0);
         await new Promise(r => setTimeout(r, 650));
         setQueueProgressUI(58, 'Rendering Frames', `Synthesizing ${state.stillBatchCount} Photorealistic Still(s)`, `Applying ${state.stillModelName} optical grade...`, 2);
@@ -1617,9 +2144,6 @@
       showToast(`Generated ${generatedStills.length} photorealistic concept still(s)!`, 'success');
     }
 
-    /**
-     * Display Concept Stills Contact Sheet in Center Preview Viewport
-     */
     function displayConceptStillsBatch(stills, batchMeta) {
       state.currentStillsBatch = stills;
 
@@ -1658,7 +2182,6 @@
             </button>
           </div>
 
-          <!-- 3 Direct Pipeline Action Buttons -->
           <div class="p-2.5 bg-obsidian-950 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-1.5">
             <button type="button" class="animate-still-btn flex-1 min-w-[125px] py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-gradient-to-r from-forge-600 to-cyan-500 hover:from-forge-500 hover:to-cyan-400 text-white shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
               <i class="fa-solid fa-film"></i>
@@ -1674,17 +2197,14 @@
           </div>
         `;
 
-        // 1) Inspect in Lightbox
         card.querySelectorAll('.still-zoom-trigger').forEach(trigger => {
           trigger.addEventListener('click', () => openStillLightbox(still, idx));
         });
 
-        // 2) "Animate in Video ->" 1-Click Pipeline Transfer
         card.querySelector('.animate-still-btn').addEventListener('click', () => {
           sendStillToVideoPipeline(still, batchMeta.prompt);
         });
 
-        // 3) "Save to Character Locker"
         card.querySelector('.save-char-still-btn').addEventListener('click', () => {
           openNewCharacterModalWithImage(still.imageUrl, batchMeta.prompt);
         });
@@ -1693,9 +2213,6 @@
       });
     }
 
-    /**
-     * 1-Click Pipeline Action: Send Concept Still directly into Image-to-Video Starting Keyframe
-     */
     function sendStillToVideoPipeline(still, originalPrompt) {
       switchStudioMode('image-to-video');
       state.uploadedImageDataUrl = still.imageUrl;
@@ -1708,7 +2225,6 @@
       el.promptInput.value = motionPrompt.slice(0, 500);
       el.charCount.textContent = `${el.promptInput.value.length} / 500`;
 
-      // Restore video frame stage
       el.conceptStillsStageGrid.classList.add('hidden');
       el.aspectFrameWrapper.classList.remove('hidden');
       el.stillsMetaPanel.classList.add('hidden');
@@ -1717,9 +2233,6 @@
       showToast('Concept still loaded as Starting Keyframe! Click Generate Video.', 'success');
     }
 
-    /**
-     * Open Full-Screen Lightbox Modal for Concept Still
-     */
     function openStillLightbox(still, index) {
       state.lightboxStill = still;
       el.lightboxTitle.textContent = `Concept Still #0${index + 1} • ${still.gradeLabel}`;
@@ -1729,9 +2242,6 @@
       el.stillLightboxModal.classList.remove('hidden');
     }
 
-    /**
-     * Open + New Character Modal with Pre-Loaded Front Portrait
-     */
     function openNewCharacterModalWithImage(imgDataUrl = null, suggestedPrompt = '') {
       state.tempCharRefs = [imgDataUrl, null, null];
       el.charNameInput.value = '';
@@ -1751,9 +2261,6 @@
       el.newCharacterModal.classList.remove('hidden');
     }
 
-    /**
-     * Video Generation Flow (Demo Simulation & Live fal.ai Queue API)
-     */
     async function handleVideoGeneration(jobId, effectivePrompt, displayPrompt, cost, isExtension, activeChar) {
       let finalVideoUrl = '';
 
@@ -1922,9 +2429,6 @@
       el.downloadVideoBtn.setAttribute('download', `frameforge-${clip.id.toLowerCase()}.mp4`);
     }
 
-    /**
-     * Studio Gallery Persistence & Rendering (Supports both Videos & Concept Stills)
-     */
     function saveHistoryToStorage() {
       try {
         localStorage.setItem('frameforge_history', JSON.stringify(state.history.slice(0, 18)));
@@ -2038,14 +2542,89 @@
       });
     }
 
-    /**
-     * Bind All Interactive Event Listeners
-     */
+    function openStepGuideModal() {
+      if (el.stepGuideModal) el.stepGuideModal.classList.remove('hidden');
+    }
+
+    function closeStepGuideModal() {
+      if (el.stepGuideModal) el.stepGuideModal.classList.add('hidden');
+    }
+
     function bindEvents() {
-      el.providerSelect.addEventListener('change', (e) => {
-        state.provider = e.target.value;
-        showToast(`Switched API provider to ${e.target.options[e.target.selectedIndex].text}`, 'info');
+      // Step-by-Step Guide & Quick-Start Workflow Banner
+      if (el.openGuideModalBtn) el.openGuideModalBtn.addEventListener('click', openStepGuideModal);
+      if (el.bannerOpenFullGuideBtn) el.bannerOpenFullGuideBtn.addEventListener('click', openStepGuideModal);
+      if (el.emptyStageOpenGuideBtn) el.emptyStageOpenGuideBtn.addEventListener('click', openStepGuideModal);
+      if (el.closeGuideModalBtn) el.closeGuideModalBtn.addEventListener('click', closeStepGuideModal);
+      if (el.gotItCloseGuideBtn) el.gotItCloseGuideBtn.addEventListener('click', closeStepGuideModal);
+      if (el.stepGuideModal) {
+        el.stepGuideModal.addEventListener('click', (e) => {
+          if (e.target === el.stepGuideModal) closeStepGuideModal();
+        });
+      }
+
+      if (el.dismissWorkflowBannerBtn && el.workflowGuideBanner) {
+        el.dismissWorkflowBannerBtn.addEventListener('click', () => {
+          el.workflowGuideBanner.classList.add('hidden');
+        });
+      }
+
+      if (el.quickStep1Btn) {
+        el.quickStep1Btn.addEventListener('click', () => switchWorkspacePage('character-hub'));
+      }
+      if (el.quickStep2Btn) {
+        el.quickStep2Btn.addEventListener('click', () => {
+          switchWorkspacePage('studio');
+          switchStudioMode('concept-stills');
+          el.promptInput.focus();
+        });
+      }
+      if (el.quickStep3Btn) {
+        el.quickStep3Btn.addEventListener('click', () => {
+          switchWorkspacePage('studio');
+          switchStudioMode('text-to-video');
+          el.promptInput.focus();
+        });
+      }
+      if (el.quickStep4Btn) {
+        el.quickStep4Btn.addEventListener('click', () => {
+          switchWorkspacePage('studio');
+          if (state.currentClip) {
+            el.videoMetaPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            showToast('Use Extend Clip (+5s) or Download MP4 below the player.', 'info');
+          } else {
+            showToast('Generate a video first, then Extend (+5s) or Download MP4 here.', 'info');
+          }
+        });
+      }
+
+      el.guideJumpBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const action = btn.dataset.guideAction;
+          closeStepGuideModal();
+          if (action === 'step1') {
+            switchWorkspacePage('character-hub');
+          } else if (action === 'step2') {
+            switchWorkspacePage('studio');
+            switchStudioMode('concept-stills');
+            el.promptInput.focus();
+          } else if (action === 'step3') {
+            switchWorkspacePage('studio');
+            switchStudioMode('text-to-video');
+            el.promptInput.focus();
+          } else if (action === 'step4') {
+            if (el.apiKeyInput) el.apiKeyInput.value = state.apiKey;
+            if (el.apiSettingsModal) el.apiSettingsModal.classList.remove('hidden');
+          }
+        });
       });
+
+      if (el.providerSelect) {
+        el.providerSelect.addEventListener('change', (e) => {
+          state.provider = e.target.value;
+          showToast(`Switched API provider to ${e.target.options[e.target.selectedIndex].text}`, 'info');
+        });
+      }
 
       // Mode Tabs
       el.tabConceptStills.addEventListener('click', () => switchStudioMode('concept-stills'));
@@ -2105,6 +2684,8 @@
           id: `char-${Date.now()}`,
           name,
           role,
+          status: 'approved',
+          style: 'Custom Uploaded Cast',
           trigger,
           refs: validRefs
         };
@@ -2112,8 +2693,9 @@
         state.activeCharacterId = newChar.id;
         saveCharactersToStorage();
         renderCharacterLocker();
+        renderCharacterHubGrid();
         el.newCharacterModal.classList.add('hidden');
-        showToast(`Saved & locked character "${name}"!`, 'success');
+        showToast(`Saved & approved character "${name}"!`, 'success');
       });
 
       // Concept Stills Reference Dropzone
@@ -2150,7 +2732,6 @@
         }
       });
 
-      // Concept Stills Model & Controls
       el.stillModelSelect.addEventListener('change', (e) => {
         const opt = e.target.options[e.target.selectedIndex];
         state.stillModel = opt.value;
@@ -2206,7 +2787,6 @@
       });
       el.clearImageBtn.addEventListener('click', clearUploadedImage);
 
-      // Video Model Selection
       el.modelSelect.addEventListener('change', (e) => {
         const opt = e.target.options[e.target.selectedIndex];
         state.model = opt.value;
@@ -2216,7 +2796,6 @@
         updateCostEstimate();
       });
 
-      // Prompt Input & Sample Pills
       el.promptInput.addEventListener('input', () => {
         el.charCount.textContent = `${el.promptInput.value.length} / 500`;
       });
@@ -2230,7 +2809,6 @@
         });
       });
 
-      // Aspect Ratio, Resolution, Duration, Audio
       el.aspectBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           el.aspectBtns.forEach(b => {
@@ -2271,7 +2849,6 @@
         updateCostEstimate();
       });
 
-      // Primary Generate & Extend Actions
       el.generateBtn.addEventListener('click', () => triggerGeneration(false));
       el.extendClipBtn.addEventListener('click', () => triggerGeneration(true));
 
@@ -2282,7 +2859,6 @@
         copyTextToClipboard(el.stillsPromptText.textContent || '');
       });
 
-      // Lightbox Modal Controls
       el.closeLightboxBtn.addEventListener('click', () => el.stillLightboxModal.classList.add('hidden'));
       el.stillLightboxModal.addEventListener('click', (e) => {
         if (e.target === el.stillLightboxModal) el.stillLightboxModal.classList.add('hidden');
@@ -2294,7 +2870,6 @@
         }
       });
 
-      // Gallery Filters & Clear
       el.galleryFilterBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           el.galleryFilterBtns.forEach(b => {
@@ -2314,7 +2889,6 @@
         showToast('Studio gallery cleared.', 'info');
       });
 
-      // API Key Modal Open / Close / Save (Safeguarded)
       if (el.openApiModalBtn) {
         el.openApiModalBtn.addEventListener('click', () => {
           if (el.apiKeyInput) el.apiKeyInput.value = state.apiKey;
@@ -2366,9 +2940,56 @@
           showToast('Demo simulation balance reset to $25.00.', 'success');
         });
       }
+
+      // Top Navigation Page Switcher & Character Hub Events
+      if (el.navStudioViewBtn) {
+        el.navStudioViewBtn.addEventListener('click', () => switchWorkspacePage('studio'));
+      }
+      if (el.navCharacterHubBtn) {
+        el.navCharacterHubBtn.addEventListener('click', () => switchWorkspacePage('character-hub'));
+      }
+      if (el.hubOpenNewCharBtn) {
+        el.hubOpenNewCharBtn.addEventListener('click', () => openNewCharacterModalWithImage(null, ''));
+      }
+      if (el.hubGenerateCharBtn) {
+        el.hubGenerateCharBtn.addEventListener('click', generateThreeAngleCharacterSheet);
+      }
+      if (el.hubRefFileInput) {
+        el.hubRefFileInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            state.hubRefDataUrl = ev.target.result;
+            el.hubRefThumb.src = ev.target.result;
+            el.hubRefThumb.classList.remove('hidden');
+            el.hubRefStatusText.textContent = `Loaded: ${file.name.slice(0, 22)}`;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      el.charHubFilters.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el.charHubFilters.forEach(b => {
+            b.className = 'char-hub-filter px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all cursor-pointer';
+          });
+          btn.className = 'char-hub-filter active px-3 py-1.5 rounded-lg bg-obsidian-800 text-white transition-all cursor-pointer';
+          state.charHubFilter = btn.dataset.status;
+          renderCharacterHubGrid();
+        });
+      });
     }
 
-    // Boot Application
+    function initStudio() {
+      loadCharactersFromStorage();
+      loadHistoryFromStorage();
+      updateApiModeUI();
+      updateViewportAspect();
+      updateCostEstimate();
+      switchStudioMode(state.mode);
+      bindEvents();
+    }
+
     window.addEventListener('DOMContentLoaded', initStudio);
   </script>
 </body>
