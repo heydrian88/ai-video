@@ -597,7 +597,9 @@
             </div>
 
             <!-- 3. Active Video Player -->
-            <video id="mainVideoPlayer" class="hidden w-full h-full object-contain bg-black" controls loop playsinline crossorigin="anonymous"></video>
+            <video id="mainVideoPlayer" class="hidden w-full h-full object-contain bg-black" controls loop playsinline muted></video>
+            <!-- Real-Time Procedural Canvas Playback Fallback (if MediaRecorder codec is unavailable) -->
+            <canvas id="proceduralVideoCanvas" class="hidden w-full h-full object-contain bg-black"></canvas>
           </div>
 
           <!-- 4. Concept Stills Contact Sheet & Lightbox Grid (Hidden until Concept Stills are viewed) -->
@@ -1042,120 +1044,104 @@
      * FRAMEFORGE AI - Video & Concept Stills Generation Studio
      */
 
-    const SAMPLE_VIDEOS = [
-      {
-        keywords: ['cyberpunk', 'tokyo', 'rain', 'neon', 'night', 'city'],
-        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
-      },
-      {
-        keywords: ['drone', 'island', 'tropical', 'nature', 'ocean', 'aerial', 'forest'],
-        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
-      },
-      {
-        keywords: ['product', 'studio', 'watch', 'commercial', 'car', 'sleek'],
-        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4'
-      },
-      {
-        keywords: ['default'],
-        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4'
-      }
-    ];
+    let activeProceduralAnimId = null;
 
     function makeAvatarSvg(bg1, bg2, initials, accent) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
-        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
-        <rect width="320" height="320" fill="url(#g)"/>
-        <circle cx="160" cy="118" r="54" fill="${accent}" fill-opacity="0.28" stroke="${accent}" stroke-width="3"/>
-        <path d="M72 290 C72 220, 248 220, 248 290" fill="${accent}" fill-opacity="0.22" stroke="${accent}" stroke-width="3"/>
-        <text x="160" y="132" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="700" font-size="38">${initials}</text>
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+        <defs>
+          <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${bg1}"/>
+            <stop offset="100%" stop-color="${bg2}"/>
+          </linearGradient>
+        </defs>
+        <rect width="400" height="400" fill="url(#g)"/>
+        <circle cx="200" cy="155" r="68" fill="${accent}" fill-opacity="0.25" stroke="${accent}" stroke-width="3"/>
+        <path d="M90 365 C90 275, 310 275, 310 365" fill="${accent}" fill-opacity="0.2" stroke="${accent}" stroke-width="3"/>
+        <text x="200" y="172" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="44" font-weight="700">${initials}</text>
       </svg>`;
-      return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
     }
 
     const DEFAULT_CHARACTERS = [
       {
         id: 'char-maya',
-        name: 'Maya',
-        role: 'Neo-Tokyo Investigator',
-        status: 'approved',
-        style: 'Cyberpunk Neon Noir',
-        trigger: 'Maya, 27-year-old East Asian woman with sleek black bob hair, translucent yellow techwear rain jacket, subtle neon rim light',
+        name: 'Maya Lin',
+        role: 'Cyberpunk Courier',
+        trigger: '26-year-old East Asian woman with silver asymmetrical bob haircut, glowing cyan iris, matte black tactical rain jacket',
+        approved: true,
         refs: [
-          makeAvatarSvg('#1e1b4b', '#0e7490', 'MY-1', '#22d3ee'),
-          makeAvatarSvg('#0f172a', '#155e75', 'MY-2', '#38bdf8'),
-          makeAvatarSvg('#172554', '#0891b2', 'MY-3', '#67e8f9')
+          makeAvatarSvg('#0f172a', '#0e7490', 'ML', '#22d3ee'),
+          makeAvatarSvg('#1e1b4b', '#155e75', 'SIDE', '#38bdf8'),
+          makeAvatarSvg('#090d16', '#164e63', 'FULL', '#67e8f9')
         ]
       },
       {
         id: 'char-kaelen',
-        name: 'Kaelen',
-        role: 'Wasteland Nomad',
-        status: 'approved',
-        style: 'Photorealistic Cinema 35mm',
-        trigger: 'Kaelen, rugged 34-year-old man with weathered charcoal cloak, brass goggles on forehead, warm desert sunset lighting',
+        name: 'Kaelen Vance',
+        role: 'Orbital Ranger',
+        trigger: '34-year-old rugged man with short dark beard, weathered crimson flight jacket, scarred eyebrow, cinematic lighting',
+        approved: true,
         refs: [
-          makeAvatarSvg('#451a03', '#7c2d12', 'KL-1', '#fb923c'),
-          makeAvatarSvg('#292524', '#9a3412', 'KL-2', '#fdba74'),
-          makeAvatarSvg('#431407', '#b45309', 'KL-3', '#fcd34d')
+          makeAvatarSvg('#1c1917', '#7f1d1d', 'KV', '#f87171'),
+          makeAvatarSvg('#292524', '#991b1b', 'SIDE', '#fca5a5'),
+          makeAvatarSvg('#0c0a09', '#7f1d1d', 'FULL', '#ef4444')
         ]
       },
       {
         id: 'char-lyra',
         name: 'Lyra-7',
         role: 'Synthetic Android',
-        status: 'approved',
-        style: 'Stylized 3D Animation',
-        trigger: 'Lyra-7, porcelain-skinned humanoid android with glowing indigo circuitry lines along cheekbones, minimalist white chrome suit',
+        trigger: 'Porcelain-skinned humanoid android with subtle gold circuit seams, iridescent visor, sleek white minimalist coat',
+        approved: true,
         refs: [
-          makeAvatarSvg('#311042', '#4f46e5', 'L7-1', '#a855f7'),
-          makeAvatarSvg('#1e1b4b', '#6d28d9', 'L7-2', '#c084fc'),
-          makeAvatarSvg('#2e1065', '#4338ca', 'L7-3', '#e879f9')
+          makeAvatarSvg('#1e1b4b', '#4338ca', 'L7', '#a5b4fc'),
+          makeAvatarSvg('#0f172a', '#3730a3', 'SIDE', '#818cf8'),
+          makeAvatarSvg('#090d16', '#312e81', 'FULL', '#c7d2fe')
         ]
       }
     ];
 
     const state = {
-      activePage: 'studio',
-      charHubFilter: 'all',
-      hubRefDataUrl: null,
-      mode: 'text-to-video',
+      activeView: 'studio',
+      mode: 'text2vid',
       provider: 'fal',
+      apiKey: localStorage.getItem('frameforge_api_key') || '',
+      credits: parseFloat(localStorage.getItem('frameforge_credits') || '25.00'),
       model: 'veo-3.1',
       modelName: 'Veo 3.1 (Cinematic + Audio)',
-      falEndpoint: 'fal-ai/veo3',
       ratePerSec: 0.08,
+      falEndpoint: 'fal-ai/veo3',
+      stillModel: 'nano-banana-2',
+      stillModelName: 'Nano Banana 2',
+      stillRate: 0.08,
+      stillEndpoint: 'fal-ai/nano-banana-2/edit',
+      refStrength: 0.72,
+      stillBatchCount: 2,
+      stillRefDataUrl: null,
+      uploadedImageDataUrl: null,
+      aspectRatio: '16:9',
       resolution: '720p',
       resMultiplier: 1.0,
       duration: 5,
-      nativeAudio: true,
-      uploadedImageDataUrl: null,
-      stillModel: 'nano-banana-2',
-      stillModelName: 'Nano Banana 2 (Gemini 3.1 Flash Image)',
-      stillFalEndpoint: 'fal-ai/nano-banana-2/edit',
-      stillRate: 0.08,
-      stillRefDataUrl: null,
-      stillRefName: '',
-      refStrength: 0.72,
-      stillBatchCount: 2,
-      currentStillsBatch: [],
-      aspectRatio: '16:9',
-      apiKey: localStorage.getItem('frameforge_api_key') || '',
-      credits: parseFloat(localStorage.getItem('frameforge_credits') || '25.00'),
+      includeAudio: true,
       isGenerating: false,
-      currentClip: null,
-      galleryFilter: 'all',
-      history: [],
       characters: [],
       activeCharacterId: null,
-      tempCharRefs: [null, null, null],
-      lightboxStill: null
+      hubFilter: 'all',
+      hubRefDataUrl: null,
+      draftCharRefs: [null, null, null],
+      history: [],
+      galleryFilter: 'all',
+      currentClip: null,
+      currentStillBatch: null
     };
 
     const el = {
       navStudioViewBtn: document.getElementById('navStudioViewBtn'),
       navCharacterHubBtn: document.getElementById('navCharacterHubBtn'),
       approvedCharCountPill: document.getElementById('approvedCharCountPill'),
-      openGuideModalBtn: document.getElementById('openGuideModalBtn'),
+      studioWorkspaceView: document.getElementById('studioWorkspaceView'),
+      characterHubView: document.getElementById('characterHubView'),
       workflowGuideBanner: document.getElementById('workflowGuideBanner'),
       bannerOpenFullGuideBtn: document.getElementById('bannerOpenFullGuideBtn'),
       dismissWorkflowBannerBtn: document.getElementById('dismissWorkflowBannerBtn'),
@@ -1163,42 +1149,24 @@
       quickStep2Btn: document.getElementById('quickStep2Btn'),
       quickStep3Btn: document.getElementById('quickStep3Btn'),
       quickStep4Btn: document.getElementById('quickStep4Btn'),
+      openGuideModalBtn: document.getElementById('openGuideModalBtn'),
       emptyStageOpenGuideBtn: document.getElementById('emptyStageOpenGuideBtn'),
       stepGuideModal: document.getElementById('stepGuideModal'),
       closeGuideModalBtn: document.getElementById('closeGuideModalBtn'),
       gotItCloseGuideBtn: document.getElementById('gotItCloseGuideBtn'),
-      guideJumpBtns: document.querySelectorAll('.guide-jump-btn'),
-
-      studioWorkspaceView: document.getElementById('studioWorkspaceView'),
-      characterHubView: document.getElementById('characterHubView'),
-      characterHubGrid: document.getElementById('characterHubGrid'),
-      charHubFilters: document.querySelectorAll('.char-hub-filter'),
-      hubOpenNewCharBtn: document.getElementById('hubOpenNewCharBtn'),
-      hubCharName: document.getElementById('hubCharName'),
-      hubCharRole: document.getElementById('hubCharRole'),
-      hubCharStyle: document.getElementById('hubCharStyle'),
-      hubCharPrompt: document.getElementById('hubCharPrompt'),
-      hubRefFileInput: document.getElementById('hubRefFileInput'),
-      hubRefThumb: document.getElementById('hubRefThumb'),
-      hubRefStatusText: document.getElementById('hubRefStatusText'),
-      hubGenerateCharBtn: document.getElementById('hubGenerateCharBtn'),
-
       providerSelect: document.getElementById('providerSelect'),
       openApiModalBtn: document.getElementById('openApiModalBtn'),
       modeStatusDot: document.getElementById('modeStatusDot'),
       modeStatusText: document.getElementById('modeStatusText'),
       creditBalanceDisplay: document.getElementById('creditBalanceDisplay'),
-
       tabConceptStills: document.getElementById('tabConceptStills'),
       tabTextToVideo: document.getElementById('tabTextToVideo'),
       tabImageToVideo: document.getElementById('tabImageToVideo'),
-
       characterLockerStrip: document.getElementById('characterLockerStrip'),
-      openNewCharModalBtn: document.getElementById('openNewCharModalBtn'),
       activeCharBanner: document.getElementById('activeCharBanner'),
       activeCharName: document.getElementById('activeCharName'),
       unlockCharBtn: document.getElementById('unlockCharBtn'),
-
+      openNewCharModalBtn: document.getElementById('openNewCharModalBtn'),
       conceptStillsUploadContainer: document.getElementById('conceptStillsUploadContainer'),
       useCharPhotoForStillBtn: document.getElementById('useCharPhotoForStillBtn'),
       clearStillRefBtn: document.getElementById('clearStillRefBtn'),
@@ -1207,43 +1175,34 @@
       stillUploadPlaceholder: document.getElementById('stillUploadPlaceholder'),
       stillRefPreview: document.getElementById('stillRefPreview'),
       stillRefMeta: document.getElementById('stillRefMeta'),
-      stillModelContainer: document.getElementById('stillModelContainer'),
-      stillModelSelect: document.getElementById('stillModelSelect'),
-      stillRateBadge: document.getElementById('stillRateBadge'),
-      cinematicPresetChips: document.getElementById('cinematicPresetChips'),
-      stillStrengthContainer: document.getElementById('stillStrengthContainer'),
-      refStrengthSlider: document.getElementById('refStrengthSlider'),
-      refStrengthValue: document.getElementById('refStrengthValue'),
-      stillBatchContainer: document.getElementById('stillBatchContainer'),
-      batchBtns: document.querySelectorAll('.batch-btn'),
-
       imageUploadContainer: document.getElementById('imageUploadContainer'),
+      clearImageBtn: document.getElementById('clearImageBtn'),
       dropZone: document.getElementById('dropZone'),
       imageFileInput: document.getElementById('imageFileInput'),
       uploadPlaceholder: document.getElementById('uploadPlaceholder'),
       imagePreview: document.getElementById('imagePreview'),
-      clearImageBtn: document.getElementById('clearImageBtn'),
+      stillModelContainer: document.getElementById('stillModelContainer'),
+      stillModelSelect: document.getElementById('stillModelSelect'),
+      stillRateBadge: document.getElementById('stillRateBadge'),
       videoModelContainer: document.getElementById('videoModelContainer'),
       modelSelect: document.getElementById('modelSelect'),
       ratePerSecBadge: document.getElementById('ratePerSecBadge'),
       promptFieldLabel: document.getElementById('promptFieldLabel'),
       promptInput: document.getElementById('promptInput'),
       charCount: document.getElementById('charCount'),
+      cinematicPresetChips: document.getElementById('cinematicPresetChips'),
       videoSamplePills: document.getElementById('videoSamplePills'),
-      samplePills: document.querySelectorAll('.sample-pill'),
-      lensChips: document.querySelectorAll('.lens-chip'),
+      stillStrengthContainer: document.getElementById('stillStrengthContainer'),
+      refStrengthSlider: document.getElementById('refStrengthSlider'),
+      refStrengthValue: document.getElementById('refStrengthValue'),
+      stillBatchContainer: document.getElementById('stillBatchContainer'),
       videoOnlySettings: document.getElementById('videoOnlySettings'),
-
-      aspectBtns: document.querySelectorAll('.aspect-btn'),
-      resBtns: document.querySelectorAll('.res-btn'),
-      durBtns: document.querySelectorAll('.dur-btn'),
       durationLabel: document.getElementById('durationLabel'),
       audioToggle: document.getElementById('audioToggle'),
       estimatedCostBadge: document.getElementById('estimatedCostBadge'),
       generateBtn: document.getElementById('generateBtn'),
       generateBtnIcon: document.getElementById('generateBtnIcon'),
       generateBtnText: document.getElementById('generateBtnText'),
-
       viewportStageTitle: document.getElementById('viewportStageTitle'),
       viewportRatioTag: document.getElementById('viewportRatioTag'),
       activeJobHeaderBadge: document.getElementById('activeJobHeaderBadge'),
@@ -1262,8 +1221,8 @@
       overlayJobId: document.getElementById('overlayJobId'),
       elapsedTimer: document.getElementById('elapsedTimer'),
       mainVideoPlayer: document.getElementById('mainVideoPlayer'),
+      proceduralVideoCanvas: document.getElementById('proceduralVideoCanvas'),
       conceptStillsStageGrid: document.getElementById('conceptStillsStageGrid'),
-
       videoMetaPanel: document.getElementById('videoMetaPanel'),
       metaModelTag: document.getElementById('metaModelTag'),
       metaSpecsTag: document.getElementById('metaSpecsTag'),
@@ -1273,53 +1232,121 @@
       extendClipBtn: document.getElementById('extendClipBtn'),
       copyCurrentPromptBtn: document.getElementById('copyCurrentPromptBtn'),
       downloadVideoBtn: document.getElementById('downloadVideoBtn'),
-
       stillsMetaPanel: document.getElementById('stillsMetaPanel'),
       stillsModelTag: document.getElementById('stillsModelTag'),
       stillsSpecsTag: document.getElementById('stillsSpecsTag'),
       stillsPromptText: document.getElementById('stillsPromptText'),
       copyStillPromptBtn: document.getElementById('copyStillPromptBtn'),
-
-      historyListContainer: document.getElementById('historyListContainer'),
       historyCountBadge: document.getElementById('historyCountBadge'),
       clearHistoryBtn: document.getElementById('clearHistoryBtn'),
-      galleryFilterBtns: document.querySelectorAll('.gallery-filter-btn'),
-
+      historyListContainer: document.getElementById('historyListContainer'),
+      hubOpenNewCharBtn: document.getElementById('hubOpenNewCharBtn'),
+      hubCharName: document.getElementById('hubCharName'),
+      hubCharRole: document.getElementById('hubCharRole'),
+      hubCharStyle: document.getElementById('hubCharStyle'),
+      hubCharPrompt: document.getElementById('hubCharPrompt'),
+      hubRefThumb: document.getElementById('hubRefThumb'),
+      hubRefStatusText: document.getElementById('hubRefStatusText'),
+      hubRefFileInput: document.getElementById('hubRefFileInput'),
+      hubGenerateCharBtn: document.getElementById('hubGenerateCharBtn'),
+      characterHubGrid: document.getElementById('characterHubGrid'),
       stillLightboxModal: document.getElementById('stillLightboxModal'),
-      closeLightboxBtn: document.getElementById('closeLightboxBtn'),
       lightboxTitle: document.getElementById('lightboxTitle'),
+      closeLightboxBtn: document.getElementById('closeLightboxBtn'),
       lightboxImg: document.getElementById('lightboxImg'),
       lightboxPrompt: document.getElementById('lightboxPrompt'),
       lightboxSendToVideoBtn: document.getElementById('lightboxSendToVideoBtn'),
       lightboxDownloadBtn: document.getElementById('lightboxDownloadBtn'),
-
       newCharacterModal: document.getElementById('newCharacterModal'),
       closeNewCharModalBtn: document.getElementById('closeNewCharModalBtn'),
-      cancelNewCharBtn: document.getElementById('cancelNewCharBtn'),
       charNameInput: document.getElementById('charNameInput'),
       charRoleInput: document.getElementById('charRoleInput'),
       charTriggerInput: document.getElementById('charTriggerInput'),
       generatePresetAvatarBtn: document.getElementById('generatePresetAvatarBtn'),
-      charRefInputs: document.querySelectorAll('.char-ref-input'),
+      cancelNewCharBtn: document.getElementById('cancelNewCharBtn'),
       saveNewCharBtn: document.getElementById('saveNewCharBtn'),
-
       apiSettingsModal: document.getElementById('apiSettingsModal'),
       closeApiModalBtn: document.getElementById('closeApiModalBtn'),
-      cancelModalBtn: document.getElementById('cancelModalBtn'),
       apiKeyInput: document.getElementById('apiKeyInput'),
       toggleKeyVisibilityBtn: document.getElementById('toggleKeyVisibilityBtn'),
-      saveApiKeyBtn: document.getElementById('saveApiKeyBtn'),
       resetDemoBtn: document.getElementById('resetDemoBtn'),
-      toastContainer: document.getElementById('toastContainer')
+      cancelModalBtn: document.getElementById('cancelModalBtn'),
+      saveApiKeyBtn: document.getElementById('saveApiKeyBtn')
     };
 
-    function switchWorkspacePage(pageName) {
-      state.activePage = pageName;
-      if (pageName === 'character-hub') {
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
+        info: 'bg-obsidian-800/95 border-forge-500/40 text-slate-100'
+      };
+      const icons = {
+        success: 'fa-circle-check text-emerald-400',
+        error: 'fa-circle-exclamation text-rose-400',
+        info: 'fa-circle-info text-cyan-400'
+      };
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span class="flex-1">${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Prompt copied to clipboard!', 'success');
+      } catch (e) {
+        showToast('Unable to copy prompt', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function calculateEstimatedCost() {
+      if (state.mode === 'stills') {
+        const total = state.stillRate * state.stillBatchCount;
+        el.estimatedCostBadge.textContent = `$${total.toFixed(2)}`;
+        return Number(total.toFixed(2));
+      }
+      let base = state.ratePerSec * state.duration * state.resMultiplier;
+      if (state.includeAudio) base *= 1.2;
+      const total = Math.max(0.05, base);
+      el.estimatedCostBadge.textContent = `$${total.toFixed(2)}`;
+      return Number(total.toFixed(2));
+    }
+
+    function updateApiModeUI() {
+      el.creditBalanceDisplay.textContent = `$${state.credits.toFixed(2)}`;
+      if (state.apiKey && state.apiKey.trim().length > 4) {
+        el.modeStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]';
+        el.modeStatusText.className = 'text-xs font-semibold text-emerald-300';
+        el.modeStatusText.textContent = 'Live Cloud API';
+      } else {
+        el.modeStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]';
+        el.modeStatusText.className = 'text-xs font-semibold text-amber-300';
+        el.modeStatusText.textContent = 'Demo Simulation';
+      }
+    }
+
+    function switchWorkspaceView(viewName) {
+      state.activeView = viewName;
+      if (viewName === 'hub') {
         el.studioWorkspaceView.classList.add('hidden');
         el.characterHubView.classList.remove('hidden');
         el.characterHubView.classList.add('flex');
-        el.navCharacterHubBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-cyan-600 to-forge-600 text-white shadow-sm transition-all flex items-center gap-1.5 cursor-pointer';
+        el.navCharacterHubBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-forge-600 text-white shadow-sm transition-all flex items-center gap-1.5 cursor-pointer';
         el.navStudioViewBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer';
         renderCharacterHubGrid();
       } else {
@@ -1331,435 +1358,63 @@
       }
     }
 
-    function loadCharactersFromStorage() {
-      try {
-        const raw = localStorage.getItem('frameforge_characters');
-        state.characters = raw ? JSON.parse(raw) : [...DEFAULT_CHARACTERS];
-        state.characters = state.characters.map(c => ({
-          status: 'approved',
-          style: 'Photorealistic Cinema 35mm',
-          ...c
-        }));
-      } catch (e) {
-        state.characters = [...DEFAULT_CHARACTERS];
-      }
-      renderCharacterLocker();
-      renderCharacterHubGrid();
-    }
-
-    function saveCharactersToStorage() {
-      try {
-        localStorage.setItem('frameforge_characters', JSON.stringify(state.characters));
-      } catch (e) {
-        console.warn('Storage quota exceeded for characters.');
-      }
-      updateApprovedCharCounter();
-    }
-
-    function updateApprovedCharCounter() {
-      const approvedCount = state.characters.filter(c => c.status === 'approved').length;
-      if (el.approvedCharCountPill) {
-        el.approvedCharCountPill.textContent = approvedCount;
-      }
-    }
-
-    function getActiveCharacter() {
-      return state.characters.find(c => c.id === state.activeCharacterId) || null;
-    }
-
-    function renderCharacterLocker() {
-      updateApprovedCharCounter();
-      el.characterLockerStrip.innerHTML = '';
-      const sortedChars = [...state.characters].sort((a, b) => (a.status === 'approved' ? -1 : 1));
-      sortedChars.forEach((char) => {
-        const isSelected = char.id === state.activeCharacterId;
-        const isApproved = char.status === 'approved';
-        const avatarSrc = (char.refs && char.refs[0]) ? char.refs[0] : makeAvatarSvg('#1e293b', '#334155', char.name.slice(0, 2).toUpperCase(), '#38bdf8');
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = `flex-shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
-          isSelected
-            ? 'bg-forge-500/20 border-forge-400 text-white shadow-sm'
-            : 'bg-obsidian-900 hover:bg-obsidian-800 border-slate-800 text-slate-300'
-        }`;
-        chip.innerHTML = `
-          <div class="relative">
-            <img src="${avatarSrc}" alt="${char.name}" class="w-7 h-7 rounded-lg object-cover border border-white/15" />
-            ${isApproved ? '<span class="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 border border-obsidian-950 flex items-center justify-center text-[7px] text-white"><i class="fa-solid fa-check"></i></span>' : ''}
-          </div>
-          <div class="pr-1">
-            <p class="text-xs font-semibold leading-tight">${char.name}</p>
-            <p class="text-[9px] text-slate-400 truncate max-w-[74px]">${char.role || 'Custom'}</p>
-          </div>
-        `;
-        chip.addEventListener('click', () => {
-          if (state.activeCharacterId === char.id) {
-            state.activeCharacterId = null;
-            showToast(`Unlocked ${char.name}.`, 'info');
-          } else {
-            state.activeCharacterId = char.id;
-            showToast(`Character "${char.name}" locked for consistency.`, 'success');
-          }
-          renderCharacterLocker();
-        });
-        el.characterLockerStrip.appendChild(chip);
-      });
-
-      const activeChar = getActiveCharacter();
-      if (activeChar) {
-        el.activeCharBanner.classList.remove('hidden');
-        el.activeCharBanner.classList.add('flex');
-        el.activeCharName.textContent = activeChar.name;
-      } else {
-        el.activeCharBanner.classList.add('hidden');
-        el.activeCharBanner.classList.remove('flex');
-      }
-      updateUseCharPhotoBtnVisibility();
-    }
-
-    function renderCharacterHubGrid() {
-      if (!el.characterHubGrid) return;
-      updateApprovedCharCounter();
-
-      const filtered = state.characters.filter(c => {
-        if (state.charHubFilter === 'approved') return c.status === 'approved';
-        if (state.charHubFilter === 'pending') return c.status !== 'approved';
-        return true;
-      });
-
-      el.characterHubGrid.innerHTML = '';
-
-      if (filtered.length === 0) {
-        el.characterHubGrid.innerHTML = `
-          <div class="col-span-full bg-obsidian-900 border border-dashed border-slate-800 rounded-2xl p-10 text-center flex flex-col items-center gap-2">
-            <i class="fa-solid fa-users-slash text-slate-600 text-3xl"></i>
-            <p class="text-sm font-semibold text-slate-300">No characters in this filter</p>
-            <p class="text-xs text-slate-500">Use the AI Character Sheet Forge on the left to generate a new 3-angle character.</p>
-          </div>
-        `;
-        return;
-      }
-
-      filtered.forEach((char) => {
-        const isApproved = char.status === 'approved';
-        const isLocked = char.id === state.activeCharacterId;
-        const angles = ['Front Portrait', 'Side / Action', 'Full Body'];
-
-        const refsHtml = [0, 1, 2].map((idx) => {
-          const src = (char.refs && char.refs[idx])
-            ? char.refs[idx]
-            : makeAvatarSvg('#0f172a', '#1e293b', `${char.name.slice(0, 2).toUpperCase()}-${idx + 1}`, '#64748b');
-          return `
-            <div class="relative aspect-square rounded-xl overflow-hidden bg-obsidian-950 border border-slate-800 group/img">
-              <img src="${src}" alt="${char.name} ${angles[idx]}" class="w-full h-full object-cover" />
-              <span class="absolute bottom-1 left-1 text-[9px] font-mono bg-black/80 text-slate-300 px-1.5 py-0.5 rounded">${angles[idx]}</span>
-            </div>
-          `;
-        }).join('');
-
-        const card = document.createElement('div');
-        card.className = `bg-obsidian-900 border ${isApproved ? 'border-emerald-500/35' : 'border-amber-500/35'} rounded-2xl p-4 flex flex-col gap-3.5 shadow-xl transition-all`;
-
-        card.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2">
-                <h3 class="text-base font-bold text-white">${char.name}</h3>
-                ${isApproved
-                  ? '<span class="text-[10px] font-mono uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full"><i class="fa-solid fa-circle-check mr-1"></i>Approved</span>'
-                  : '<span class="text-[10px] font-mono uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full"><i class="fa-solid fa-hourglass-half mr-1"></i>Pending Approval</span>'
-                }
-              </div>
-              <p class="text-xs text-slate-400 mt-0.5">${char.role || 'Custom Character'} • <span class="text-cyan-400 font-mono text-[11px]">${char.style || 'Cinema 35mm'}</span></p>
-            </div>
-
-            <button type="button" class="hub-del-char-btn text-slate-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-obsidian-800 transition-colors cursor-pointer" title="Delete Character">
-              <i class="fa-regular fa-trash-can text-xs"></i>
-            </button>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            ${refsHtml}
-          </div>
-
-          <div class="bg-obsidian-950 border border-slate-800/90 rounded-xl p-2.5">
-            <span class="block text-[10px] font-mono uppercase tracking-wider text-slate-500 mb-1">Locked Identity Prompt</span>
-            <p class="text-xs text-slate-300 line-clamp-2 leading-relaxed">${char.trigger}</p>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
-            <button type="button" class="hub-approve-toggle-btn px-3 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer ${
-              isApproved
-                ? 'bg-obsidian-800 hover:bg-obsidian-700 text-amber-300 border-slate-700'
-                : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500 shadow-sm'
-            }">
-              <i class="fa-solid ${isApproved ? 'fa-rotate-left' : 'fa-check-double'}"></i>
-              <span>${isApproved ? 'Move to Review' : 'Approve Character'}</span>
-            </button>
-
-            <button type="button" class="hub-use-in-studio-btn flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-gradient-to-r from-forge-600 to-cyan-500 hover:from-forge-500 hover:to-cyan-400 text-white shadow-md flex items-center justify-center gap-1.5 cursor-pointer">
-              <i class="fa-solid fa-clapperboard"></i>
-              <span>${isLocked ? 'Active in Studio →' : 'Use in Video Studio →'}</span>
-            </button>
-          </div>
-        `;
-
-        card.querySelector('.hub-approve-toggle-btn').addEventListener('click', () => {
-          char.status = char.status === 'approved' ? 'pending' : 'approved';
-          saveCharactersToStorage();
-          renderCharacterLocker();
-          renderCharacterHubGrid();
-          showToast(
-            char.status === 'approved'
-              ? `"${char.name}" approved for production!`
-              : `"${char.name}" moved back to review.`,
-            char.status === 'approved' ? 'success' : 'info'
-          );
-        });
-
-        card.querySelector('.hub-use-in-studio-btn').addEventListener('click', () => {
-          if (char.status !== 'approved') {
-            char.status = 'approved';
-            saveCharactersToStorage();
-          }
-          state.activeCharacterId = char.id;
-          renderCharacterLocker();
-          switchWorkspacePage('studio');
-          showToast(`"${char.name}" approved & locked into Production Studio!`, 'success');
-        });
-
-        card.querySelector('.hub-del-char-btn').addEventListener('click', () => {
-          state.characters = state.characters.filter(c => c.id !== char.id);
-          if (state.activeCharacterId === char.id) state.activeCharacterId = null;
-          saveCharactersToStorage();
-          renderCharacterLocker();
-          renderCharacterHubGrid();
-          showToast(`Removed "${char.name}" from roster.`, 'info');
-        });
-
-        el.characterHubGrid.appendChild(card);
-      });
-    }
-
-    async function generateThreeAngleCharacterSheet() {
-      const name = el.hubCharName.value.trim();
-      const role = el.hubCharRole.value.trim() || 'Lead Cast';
-      const style = el.hubCharStyle.value;
-      const promptDesc = el.hubCharPrompt.value.trim();
-
-      if (!name || !promptDesc) {
-        showToast('Please enter both a Character Name and Physical Traits description.', 'warning');
-        return;
-      }
-
-      el.hubGenerateCharBtn.disabled = true;
-      el.hubGenerateCharBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>Synthesizing 3-Angle Turnaround...</span>';
-
-      try {
-        const fullTrigger = `${name}, ${promptDesc}, ${style}`;
-        const plates = await synthesizeCanvasConceptStills(
-          state.hubRefDataUrl,
-          `${fullTrigger} — character turnaround sheet`,
-          '1:1',
-          3
-        );
-
-        const newChar = {
-          id: `char-${Date.now()}`,
-          name,
-          role,
-          status: 'pending',
-          style,
-          trigger: fullTrigger,
-          refs: plates.map(p => p.imageUrl)
-        };
-
-        state.characters.unshift(newChar);
-        saveCharactersToStorage();
-        renderCharacterLocker();
-
-        el.hubCharName.value = '';
-        el.hubCharRole.value = '';
-        el.hubCharPrompt.value = '';
-        state.hubRefDataUrl = null;
-        el.hubRefThumb.classList.add('hidden');
-        el.hubRefStatusText.textContent = 'Upload a base photo to match likeness';
-
-        state.charHubFilter = 'all';
-        el.charHubFilters.forEach(b => {
-          b.className = b.dataset.status === 'all'
-            ? 'char-hub-filter active px-3 py-1.5 rounded-lg bg-obsidian-800 text-white transition-all cursor-pointer'
-            : 'char-hub-filter px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all cursor-pointer';
-        });
-
-        renderCharacterHubGrid();
-        showToast(`Generated 3-angle sheet for "${name}"! Review & click Approve Character.`, 'success');
-      } finally {
-        el.hubGenerateCharBtn.disabled = false;
-        el.hubGenerateCharBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span>Generate 3-Angle Character Sheet</span>';
-      }
-    }
-
-    function showToast(message, type = 'info') {
-      const colors = {
-        info: 'bg-obsidian-800 border-slate-700 text-slate-100',
-        success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200',
-        warning: 'bg-amber-950/90 border-amber-500/40 text-amber-200',
-        error: 'bg-rose-950/90 border-rose-500/40 text-rose-200'
-      };
-      const icons = {
-        info: 'fa-circle-info text-forge-400',
-        success: 'fa-circle-check text-emerald-400',
-        warning: 'fa-triangle-exclamation text-amber-400',
-        error: 'fa-circle-xmark text-rose-400'
-      };
-      const toast = document.createElement('div');
-      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl backdrop-blur-md text-xs font-medium transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm"></i><span class="flex-1">${message}</span>`;
-      el.toastContainer.appendChild(toast);
-      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => toast.remove(), 300);
-      }, 3400);
-    }
-
-    function copyTextToClipboard(text) {
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      temp.style.position = 'fixed';
-      temp.style.left = '-9999px';
-      document.body.appendChild(temp);
-      temp.select();
-      try {
-        document.execCommand('copy');
-        showToast('Prompt copied to clipboard!', 'success');
-      } catch (e) {
-        showToast('Unable to copy prompt.', 'error');
-      }
-      document.body.removeChild(temp);
-    }
-
-    function switchStudioMode(newMode) {
+    function switchGenerationMode(newMode) {
       state.mode = newMode;
-
-      const inactiveTabClass = 'mode-tab py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 relative cursor-pointer';
-      el.tabConceptStills.className = inactiveTabClass;
-      el.tabTextToVideo.className = inactiveTabClass;
-      el.tabImageToVideo.className = inactiveTabClass;
-
-      el.conceptStillsUploadContainer.classList.add('hidden');
-      el.conceptStillsUploadContainer.classList.remove('flex');
-      el.stillModelContainer.classList.add('hidden');
-      el.stillModelContainer.classList.remove('flex');
-      el.cinematicPresetChips.classList.add('hidden');
-      el.cinematicPresetChips.classList.remove('flex');
-      el.stillStrengthContainer.classList.add('hidden');
-      el.stillStrengthContainer.classList.remove('flex');
-      el.stillBatchContainer.classList.add('hidden');
-      el.stillBatchContainer.classList.remove('flex');
-
-      el.imageUploadContainer.classList.add('hidden');
-      el.imageUploadContainer.classList.remove('flex');
-      el.videoModelContainer.classList.add('hidden');
-      el.videoModelContainer.classList.remove('flex');
-      el.videoSamplePills.classList.add('hidden');
-      el.videoSamplePills.classList.remove('flex');
-      el.videoOnlySettings.classList.add('hidden');
-      el.videoOnlySettings.classList.remove('flex');
-
-      if (newMode === 'concept-stills') {
-        el.tabConceptStills.className = 'mode-tab active py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 bg-gradient-to-r from-cyan-600 to-forge-600 text-white shadow-md relative cursor-pointer';
-        el.conceptStillsUploadContainer.classList.remove('hidden');
-        el.conceptStillsUploadContainer.classList.add('flex');
-        el.stillModelContainer.classList.remove('hidden');
-        el.stillModelContainer.classList.add('flex');
-        el.cinematicPresetChips.classList.remove('hidden');
-        el.cinematicPresetChips.classList.add('flex');
-        el.stillStrengthContainer.classList.remove('hidden');
-        el.stillStrengthContainer.classList.add('flex');
-        el.stillBatchContainer.classList.remove('hidden');
-        el.stillBatchContainer.classList.add('flex');
-
-        el.promptFieldLabel.textContent = 'Concept Still Scene Prompt';
-        el.promptInput.placeholder = 'Describe the cinematic film still, wardrobe, environment, camera lens, and mood...';
-        el.generateBtnIcon.className = 'fa-solid fa-camera-retro';
-        el.generateBtnText.textContent = 'Generate Photorealistic Stills';
-        updateUseCharPhotoBtnVisibility();
-      } else {
-        el.videoModelContainer.classList.remove('hidden');
-        el.videoModelContainer.classList.add('flex');
-        el.videoSamplePills.classList.remove('hidden');
-        el.videoSamplePills.classList.add('flex');
-        el.videoOnlySettings.classList.remove('hidden');
-        el.videoOnlySettings.classList.add('flex');
-
-        el.promptFieldLabel.textContent = 'Visual Motion Prompt';
-        el.promptInput.placeholder = 'Describe camera movement, subject action, lighting, and atmosphere...';
-        el.generateBtnIcon.className = 'fa-solid fa-wand-magic-sparkles';
-        el.generateBtnText.textContent = 'Generate Video';
-
-        if (newMode === 'text-to-video') {
-          el.tabTextToVideo.className = 'mode-tab active py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 bg-forge-600 text-white shadow-md shadow-forge-600/20 cursor-pointer';
+      const tabs = [
+        { btn: el.tabConceptStills, id: 'stills' },
+        { btn: el.tabTextToVideo, id: 'text2vid' },
+        { btn: el.tabImageToVideo, id: 'img2vid' }
+      ];
+      tabs.forEach(t => {
+        if (t.id === newMode) {
+          t.btn.className = 'mode-tab active py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 bg-forge-600 text-white shadow-md shadow-forge-600/20';
         } else {
-          el.tabImageToVideo.className = 'mode-tab active py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 bg-forge-600 text-white shadow-md shadow-forge-600/20 cursor-pointer';
-          el.imageUploadContainer.classList.remove('hidden');
-          el.imageUploadContainer.classList.add('flex');
+          t.btn.className = 'mode-tab py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200';
         }
+      });
+
+      const isStills = newMode === 'stills';
+      const isImg2Vid = newMode === 'img2vid';
+
+      el.conceptStillsUploadContainer.classList.toggle('hidden', !isStills);
+      el.conceptStillsUploadContainer.classList.toggle('flex', isStills);
+      el.stillModelContainer.classList.toggle('hidden', !isStills);
+      el.stillModelContainer.classList.toggle('flex', isStills);
+      el.cinematicPresetChips.classList.toggle('hidden', !isStills);
+      el.cinematicPresetChips.classList.toggle('flex', isStills);
+      el.stillStrengthContainer.classList.toggle('hidden', !isStills);
+      el.stillStrengthContainer.classList.toggle('flex', isStills);
+      el.stillBatchContainer.classList.toggle('hidden', !isStills);
+      el.stillBatchContainer.classList.toggle('flex', isStills);
+
+      el.imageUploadContainer.classList.toggle('hidden', !isImg2Vid);
+      el.imageUploadContainer.classList.toggle('flex', isImg2Vid);
+
+      el.videoModelContainer.classList.toggle('hidden', isStills);
+      el.videoModelContainer.classList.toggle('flex', !isStills);
+      el.videoSamplePills.classList.toggle('hidden', isStills);
+      el.videoSamplePills.classList.toggle('flex', !isStills);
+      el.videoOnlySettings.classList.toggle('hidden', isStills);
+      el.videoOnlySettings.classList.toggle('flex', !isStills);
+
+      if (isStills) {
+        el.promptFieldLabel.textContent = 'Concept Scene & Lighting Prompt';
+        el.generateBtnText.textContent = `Generate ${state.stillBatchCount} Concept Still${state.stillBatchCount > 1 ? 's' : ''}`;
+        el.generateBtnIcon.className = 'fa-solid fa-camera-retro';
+      } else {
+        el.promptFieldLabel.textContent = 'Visual & Camera Motion Prompt';
+        el.generateBtnText.textContent = 'Generate Video';
+        el.generateBtnIcon.className = 'fa-solid fa-wand-magic-sparkles';
       }
 
       updateViewportAspect();
-      updateCostEstimate();
-    }
-
-    function updateUseCharPhotoBtnVisibility() {
-      const activeChar = getActiveCharacter();
-      if (activeChar && activeChar.refs && activeChar.refs[0] && state.mode === 'concept-stills') {
-        el.useCharPhotoForStillBtn.classList.remove('hidden');
-      } else {
-        el.useCharPhotoForStillBtn.classList.add('hidden');
-      }
-    }
-
-    function calculateEstimatedCost() {
-      if (state.mode === 'concept-stills') {
-        return Math.max(0.03, Number((state.stillRate * state.stillBatchCount).toFixed(2)));
-      }
-      const audioMult = state.nativeAudio ? 1.2 : 1.0;
-      const raw = state.ratePerSec * state.duration * state.resMultiplier * audioMult;
-      return Math.max(0.05, Number(raw.toFixed(2)));
-    }
-
-    function updateCostEstimate() {
-      const cost = calculateEstimatedCost();
-      el.ratePerSecBadge.textContent = `$${state.ratePerSec.toFixed(2)} / sec`;
-      el.stillRateBadge.textContent = `$${state.stillRate.toFixed(2)} / still`;
-      el.estimatedCostBadge.textContent = `$${cost.toFixed(2)}`;
-      el.durationLabel.textContent = `${state.duration} second${state.duration > 1 ? 's' : ''}`;
-    }
-
-    function updateApiModeUI() {
-      el.creditBalanceDisplay.textContent = `$${state.credits.toFixed(2)}`;
-      if (state.apiKey && state.apiKey.trim().length > 5) {
-        el.modeStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]';
-        el.modeStatusText.textContent = 'Live API Active';
-        el.modeStatusText.className = 'text-xs font-semibold text-emerald-300';
-      } else {
-        el.modeStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]';
-        el.modeStatusText.textContent = 'Demo Simulation';
-        el.modeStatusText.className = 'text-xs font-semibold text-amber-300';
-      }
+      calculateEstimatedCost();
     }
 
     function updateViewportAspect() {
-      if (state.mode === 'concept-stills') {
-        el.viewportStageTitle.textContent = 'Concept Stills Lightbox';
-        el.viewportRatioTag.textContent = `${state.aspectRatio} • ${state.stillBatchCount} Still${state.stillBatchCount > 1 ? 's' : ''}`;
-      } else {
-        el.viewportStageTitle.textContent = 'Video Preview Viewport';
-        el.viewportRatioTag.textContent = `${state.aspectRatio} • ${state.resolution}`;
-      }
-
+      el.viewportRatioTag.textContent = state.mode === 'stills'
+        ? `${state.aspectRatio} • Stills`
+        : `${state.aspectRatio} • ${state.resolution}`;
       el.aspectFrameWrapper.classList.remove('aspect-video', 'aspect-[9/16]', 'aspect-square', 'max-w-[300px]', 'max-w-[440px]');
       if (state.aspectRatio === '16:9') {
         el.aspectFrameWrapper.classList.add('aspect-video');
@@ -1770,118 +1425,133 @@
       }
     }
 
-    function getSampleVideoForPrompt(promptText) {
+    /**
+     * Draws a single animated cinematic frame onto a canvas based on the user's prompt,
+     * optional starting keyframe/character image, and normalized time t (0..1).
+     */
+    function renderCinematicFrameToCanvas(ctx, width, height, t, options) {
+      const { promptText, sourceImg, characterName, aspectRatio } = options;
       const lower = (promptText || '').toLowerCase();
-      for (const item of SAMPLE_VIDEOS) {
-        if (item.keywords.some(kw => lower.includes(kw))) {
-          return item.url;
+
+      let c1 = '#090d16', c2 = '#1e1b4b', c3 = '#083344', accent = '#38bdf8', accent2 = '#818cf8';
+      if (lower.includes('cyberpunk') || lower.includes('neon') || lower.includes('tokyo') || lower.includes('rain')) {
+        c1 = '#090514'; c2 = '#3b0764'; c3 = '#0e7490'; accent = '#e879f9'; accent2 = '#22d3ee';
+      } else if (lower.includes('island') || lower.includes('tropical') || lower.includes('drone') || lower.includes('ocean') || lower.includes('forest')) {
+        c1 = '#042f2e'; c2 = '#065f46'; c3 = '#0284c7'; accent = '#34d399'; accent2 = '#fde047';
+      } else if (lower.includes('desert') || lower.includes('sunset') || lower.includes('golden') || lower.includes('fire')) {
+        c1 = '#1c0a00'; c2 = '#7c2d12'; c3 = '#b45309'; accent = '#fb923c'; accent2 = '#fef08a';
+      }
+
+      ctx.fillStyle = c1;
+      ctx.fillRect(0, 0, width, height);
+
+      const shiftX = Math.sin(t * Math.PI * 2) * (width * 0.08);
+      const shiftY = Math.cos(t * Math.PI * 2) * (height * 0.06);
+      const bgGrad = ctx.createLinearGradient(shiftX, shiftY, width - shiftX, height - shiftY);
+      bgGrad.addColorStop(0, c1);
+      bgGrad.addColorStop(0.5, c2);
+      bgGrad.addColorStop(1, c3);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      if (sourceImg && sourceImg.complete && sourceImg.naturalWidth > 0) {
+        ctx.save();
+        const zoom = 1.04 + t * 0.14;
+        const scale = Math.max(width / sourceImg.naturalWidth, height / sourceImg.naturalHeight) * zoom;
+        const drawW = sourceImg.naturalWidth * scale;
+        const drawH = sourceImg.naturalHeight * scale;
+        const panX = Math.sin(t * Math.PI) * 24;
+        const panY = Math.cos(t * Math.PI) * 12;
+        ctx.drawImage(sourceImg, (width - drawW) / 2 + panX, (height - drawH) / 2 + panY, drawW, drawH);
+
+        ctx.fillStyle = 'rgba(7, 10, 20, 0.25)';
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      } else {
+        for (let i = 0; i < 16; i++) {
+          const speed = 0.6 + (i % 4) * 0.25;
+          const px = ((i * 173 + t * width * speed) % (width + 120)) - 60;
+          const py = ((i * 97 + Math.sin(t * Math.PI * 2 + i) * 45 + height) % height);
+          const radius = 28 + (i % 5) * 22;
+
+          const orb = ctx.createRadialGradient(px, py, 2, px, py, radius);
+          orb.addColorStop(0, i % 2 === 0 ? accent : accent2);
+          orb.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = orb;
+          ctx.beginPath();
+          ctx.arc(px, py, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1.0;
+
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = 0.16;
+        ctx.lineWidth = 1.5;
+        const horizonY = height * 0.62;
+        for (let g = -6; g <= 6; g++) {
+          ctx.beginPath();
+          ctx.moveTo(width / 2 + g * 28, horizonY);
+          ctx.lineTo(width / 2 + g * 140 + Math.sin(t * Math.PI * 2) * 30, height);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1.0;
+      }
+
+      if (lower.includes('rain') || lower.includes('storm') || lower.includes('snow')) {
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
+        ctx.lineWidth = 1.2;
+        for (let r = 0; r < 55; r++) {
+          const rx = ((r * 89 + t * 240) % width);
+          const ry = ((r * 131 + t * height * 2.4) % height);
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 6, ry + 18);
+          ctx.stroke();
         }
       }
-      return SAMPLE_VIDEOS[SAMPLE_VIDEOS.length - 1].url;
-    }
 
-    function handleStillRefFile(file) {
-      if (!file || !file.type.startsWith('image/')) {
-        showToast('Please upload a valid PNG, JPG, or WEBP image.', 'warning');
-        return;
+      const flareX = width * (0.15 + t * 0.7);
+      const flareY = height * 0.32;
+      const flare = ctx.createRadialGradient(flareX, flareY, 1, flareX, flareY, width * 0.22);
+      flare.addColorStop(0, 'rgba(255, 255, 255, 0.35)');
+      flare.addColorStop(0.4, 'rgba(56, 189, 248, 0.14)');
+      flare.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = flare;
+      ctx.fillRect(0, 0, width, height);
+
+      const barH = Math.round(height * 0.075);
+      ctx.fillStyle = 'rgba(3, 5, 10, 0.88)';
+      ctx.fillRect(0, 0, width, barH);
+      ctx.fillRect(0, height - barH, width, barH);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 12px "JetBrains Mono", monospace';
+      ctx.fillText(`FRAMEFORGE AI • ${aspectRatio} • ${(t * 100).toFixed(0)}%`, 16, barH - 10);
+
+      if (characterName) {
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillText(`CAST LOCK: ${characterName.toUpperCase()}`, width - 210, barH - 10);
       }
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        state.stillRefDataUrl = e.target.result;
-        state.stillRefName = file.name;
-        el.stillRefPreview.src = state.stillRefDataUrl;
-        el.stillRefPreview.classList.remove('hidden');
-        el.stillUploadPlaceholder.classList.add('hidden');
-        el.clearStillRefBtn.classList.remove('hidden');
-        el.stillRefMeta.textContent = `${file.name.slice(0, 18)} (${Math.round(file.size / 1024)} KB)`;
-        el.stillRefMeta.classList.remove('hidden');
-        showToast('Reference photo attached to Concept Stills Studio.', 'success');
-      };
-      reader.readAsDataURL(file);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '500 13px "Inter", sans-serif';
+      const cleanCaption = (promptText || 'Synthesized AI Scene').replace(/\[Character:[^\]]+\]\s*/i, '').slice(0, 74);
+      ctx.fillText(cleanCaption + ((promptText || '').length > 74 ? '...' : ''), 16, height - barH + 22);
     }
 
-    function clearStillRefImage() {
-      state.stillRefDataUrl = null;
-      state.stillRefName = '';
-      el.stillFileInput.value = '';
-      el.stillRefPreview.src = '';
-      el.stillRefPreview.classList.add('hidden');
-      el.stillUploadPlaceholder.classList.remove('hidden');
-      el.clearStillRefBtn.classList.add('hidden');
-      el.stillRefMeta.classList.add('hidden');
-    }
+    /**
+     * Synthesizes a self-contained playable video Blob URL using HTML5 Canvas + MediaRecorder
+     */
+    async function synthesizeProceduralVideoBlob(promptText, aspectRatio, durationSec, baseImageSrc, characterName) {
+      let width = 854, height = 480;
+      if (aspectRatio === '9:16') { width = 480; height = 854; }
+      else if (aspectRatio === '1:1') { width = 640; height = 640; }
 
-    function handleImageFile(file) {
-      if (!file || !file.type.startsWith('image/')) {
-        showToast('Please upload a valid PNG, JPG, or WEBP image.', 'warning');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        state.uploadedImageDataUrl = e.target.result;
-        el.imagePreview.src = state.uploadedImageDataUrl;
-        el.imagePreview.classList.remove('hidden');
-        el.uploadPlaceholder.classList.add('hidden');
-        el.clearImageBtn.classList.remove('hidden');
-        showToast('Starting keyframe attached.', 'success');
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearUploadedImage() {
-      state.uploadedImageDataUrl = null;
-      el.imageFileInput.value = '';
-      el.imagePreview.src = '';
-      el.imagePreview.classList.add('hidden');
-      el.uploadPlaceholder.classList.remove('hidden');
-      el.clearImageBtn.classList.add('hidden');
-    }
-
-    function synthesizeCanvasConceptStills(baseImageSrc, promptText, aspectRatio, count) {
-      const lookGrades = [
-        {
-          label: '35mm Anamorphic Teal & Amber',
-          filter: 'contrast(1.14) saturate(1.22) brightness(0.96)',
-          tintTop: 'rgba(6, 182, 212, 0.22)',
-          tintBottom: 'rgba(245, 158, 11, 0.24)',
-          flareColor: 'rgba(56, 189, 248, 0.45)',
-          zoom: 1.04
-        },
-        {
-          label: 'Golden Hour Rim Light Plate',
-          filter: 'contrast(1.12) saturate(1.28) sepia(0.18) brightness(1.03)',
-          tintTop: 'rgba(251, 191, 36, 0.28)',
-          tintBottom: 'rgba(124, 45, 18, 0.30)',
-          flareColor: 'rgba(253, 224, 71, 0.50)',
-          zoom: 1.12
-        },
-        {
-          label: 'Cyberpunk Neon Noir Grade',
-          filter: 'contrast(1.22) saturate(1.35) hue-rotate(-12deg) brightness(0.92)',
-          tintTop: 'rgba(168, 85, 247, 0.28)',
-          tintBottom: 'rgba(6, 182, 212, 0.30)',
-          flareColor: 'rgba(232, 121, 249, 0.48)',
-          zoom: 1.08
-        },
-        {
-          label: 'IMAX 70mm Silver Bleach Bypass',
-          filter: 'contrast(1.26) saturate(0.82) brightness(0.98)',
-          tintTop: 'rgba(99, 102, 241, 0.20)',
-          tintBottom: 'rgba(15, 23, 42, 0.42)',
-          flareColor: 'rgba(199, 210, 254, 0.42)',
-          zoom: 1.16
-        }
-      ];
-
-      let width = 1280;
-      let height = 720;
-      if (aspectRatio === '9:16') {
-        width = 720;
-        height = 1280;
-      } else if (aspectRatio === '1:1') {
-        width = 960;
-        height = 960;
-      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
 
       const loadImg = (src) => new Promise((resolve) => {
         if (!src) return resolve(null);
@@ -1892,151 +1562,201 @@
         img.src = src;
       });
 
-      return loadImg(baseImageSrc).then((sourceImg) => {
-        const results = [];
-        for (let i = 0; i < count; i++) {
-          const grade = lookGrades[i % lookGrades.length];
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
+      const sourceImg = await loadImg(baseImageSrc);
+      const renderOptions = { promptText, sourceImg, characterName, aspectRatio };
 
-          ctx.fillStyle = '#090b10';
-          ctx.fillRect(0, 0, width, height);
+      if (typeof MediaRecorder !== 'undefined' && canvas.captureStream) {
+        const mimeTypes = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+        const supportedMime = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || '';
 
-          if (sourceImg) {
-            ctx.save();
-            ctx.filter = grade.filter;
-            const scale = Math.max(width / sourceImg.width, height / sourceImg.height) * grade.zoom;
-            const drawW = sourceImg.width * scale;
-            const drawH = sourceImg.height * scale;
-            const offsetX = (width - drawW) / 2 + ((i % 2 === 0 ? -1 : 1) * 14);
-            const offsetY = (height - drawH) / 2;
-            ctx.drawImage(sourceImg, offsetX, offsetY, drawW, drawH);
-            ctx.restore();
-          } else {
-            const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-            bgGrad.addColorStop(0, '#0f172a');
-            bgGrad.addColorStop(0.5, '#1e1b4b');
-            bgGrad.addColorStop(1, '#083344');
-            ctx.fillStyle = bgGrad;
-            ctx.fillRect(0, 0, width, height);
+        if (supportedMime) {
+          return await new Promise((resolve) => {
+            const stream = canvas.captureStream(24);
+            const recorder = new MediaRecorder(stream, { mimeType: supportedMime });
+            const chunks = [];
 
-            for (let b = 0; b < 14; b++) {
-              const bx = ((b * 197 + i * 83) % width);
-              const by = ((b * 131 + i * 59) % height);
-              const br = 35 + ((b * 29) % 95);
-              const orbGrad = ctx.createRadialGradient(bx, by, 2, bx, by, br);
-              orbGrad.addColorStop(0, grade.flareColor);
-              orbGrad.addColorStop(1, 'rgba(0,0,0,0)');
-              ctx.fillStyle = orbGrad;
-              ctx.beginPath();
-              ctx.arc(bx, by, br, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
+            recorder.ondataavailable = (e) => {
+              if (e.data && e.data.size > 0) chunks.push(e.data);
+            };
 
-          const lightGrad = ctx.createLinearGradient(0, 0, 0, height);
-          lightGrad.addColorStop(0, grade.tintTop);
-          lightGrad.addColorStop(0.5, 'rgba(0,0,0,0.05)');
-          lightGrad.addColorStop(1, grade.tintBottom);
-          ctx.fillStyle = lightGrad;
-          ctx.fillRect(0, 0, width, height);
+            recorder.onstop = () => {
+              const blob = new Blob(chunks, { type: supportedMime });
+              const blobUrl = URL.createObjectURL(blob);
+              resolve({ url: blobUrl, isCanvasFallback: false, renderOptions });
+            };
 
-          const streakY = height * (0.28 + i * 0.12);
-          const streakGrad = ctx.createLinearGradient(0, streakY, width, streakY);
-          streakGrad.addColorStop(0, 'rgba(0,0,0,0)');
-          streakGrad.addColorStop(0.5, grade.flareColor);
-          streakGrad.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = streakGrad;
-          ctx.fillRect(0, streakY - 2, width, 4);
+            recorder.start();
+            const totalFrames = 48;
+            let frame = 0;
 
-          const vig = ctx.createRadialGradient(width / 2, height / 2, width * 0.28, width / 2, height / 2, width * 0.72);
-          vig.addColorStop(0, 'rgba(0,0,0,0)');
-          vig.addColorStop(1, 'rgba(3,5,10,0.68)');
-          ctx.fillStyle = vig;
-          ctx.fillRect(0, 0, width, height);
-
-          ctx.fillStyle = 'rgba(255,255,255,0.025)';
-          for (let g = 0; g < 900; g++) {
-            const gx = (g * 73 + i * 41) % width;
-            const gy = (g * 139 + i * 29) % height;
-            ctx.fillRect(gx, gy, 1.5, 1.5);
-          }
-
-          ctx.fillStyle = 'rgba(7, 8, 12, 0.72)';
-          ctx.fillRect(18, height - 42, 310, 26);
-          ctx.fillStyle = '#38bdf8';
-          ctx.font = '600 12px "JetBrains Mono", monospace';
-          ctx.fillText(`FRAMEFORGE STILL #0${i + 1} • ${grade.label.toUpperCase()}`, 26, height - 25);
-
-          results.push({
-            id: `STILL-${Date.now()}-${i + 1}`,
-            imageUrl: canvas.toDataURL('image/png'),
-            gradeLabel: grade.label,
-            prompt: promptText,
-            aspectRatio
+            const step = () => {
+              const t = frame / totalFrames;
+              renderCinematicFrameToCanvas(ctx, width, height, t, renderOptions);
+              frame++;
+              if (frame <= totalFrames) {
+                setTimeout(step, 32);
+              } else {
+                recorder.stop();
+              }
+            };
+            step();
           });
         }
-        return results;
+      }
+
+      return { url: '', isCanvasFallback: true, renderOptions };
+    }
+
+    /**
+     * Generates photorealistic concept stills on HTML5 Canvas using reference image + prompt
+     */
+    async function synthesizeConceptStillDataUrl(promptText, aspectRatio, refSrc, variantIdx) {
+      let width = 896, height = 504;
+      if (aspectRatio === '9:16') { width = 504; height = 896; }
+      else if (aspectRatio === '1:1') { width = 640; height = 640; }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      const sourceImg = await new Promise((resolve) => {
+        if (!refSrc) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = refSrc;
       });
+
+      const t = 0.18 + variantIdx * 0.22;
+      renderCinematicFrameToCanvas(ctx, width, height, t, {
+        promptText,
+        sourceImg,
+        characterName: null,
+        aspectRatio
+      });
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function runSimulatedQueueStages() {
+      return new Promise((resolve) => {
+        const stages = [
+          { pct: 20, badge: 'Queued', title: 'Submitting to Inference Cluster...', sub: 'Allocating dedicated H100 tensor nodes', step: el.stepQueued },
+          { pct: 48, badge: 'Init GPU', title: 'Loading Diffusion Weights...', sub: 'Locking character & optical keyframes', step: el.stepGpu },
+          { pct: 78, badge: 'Rendering', title: 'Synthesizing Temporal Frames...', sub: 'Denoising motion vectors at 24fps', step: el.stepRender },
+          { pct: 96, badge: 'Encoding', title: 'Mastering MP4 & Audio Track...', sub: 'Applying 35mm color pipeline', step: el.stepEncode }
+        ];
+
+        let idx = 0;
+        const advance = () => {
+          if (idx >= stages.length) {
+            el.jobProgressBar.style.width = '100%';
+            return setTimeout(resolve, 250);
+          }
+          const s = stages[idx];
+          el.jobProgressBar.style.width = `${s.pct}%`;
+          el.jobStageBadge.textContent = s.badge;
+          el.jobStageTitle.textContent = s.title;
+          el.jobStageSubtitle.textContent = s.sub;
+          [el.stepQueued, el.stepGpu, el.stepRender, el.stepEncode].forEach(node => {
+            node.classList.remove('text-cyan-400', 'font-semibold');
+          });
+          s.step.classList.add('text-cyan-400', 'font-semibold');
+          idx++;
+          setTimeout(advance, 450);
+        };
+        advance();
+      });
+    }
+
+    async function executeLiveFalQueueGeneration(effectivePrompt) {
+      const endpoint = state.falEndpoint || 'fal-ai/veo3';
+      const submitRes = await fetch(`https://queue.fal.run/${endpoint}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Key ${state.apiKey.trim()}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          prompt: effectivePrompt,
+          aspect_ratio: state.aspectRatio,
+          image_url: state.uploadedImageDataUrl || undefined
+        })
+      });
+
+      if (!submitRes.ok) {
+        const errText = await submitRes.text();
+        throw new Error(`fal.ai API Error (${submitRes.status}): ${errText.slice(0, 120)}`);
+      }
+
+      const submitData = await submitRes.json();
+      const statusUrl = submitData.status_url;
+      const responseUrl = submitData.response_url;
+
+      el.jobStageBadge.textContent = 'Cloud Queue';
+      el.jobStageTitle.textContent = 'Rendering on fal.ai Cloud GPUs...';
+
+      for (let attempt = 0; attempt < 60; attempt++) {
+        await new Promise(r => setTimeout(r, 3000));
+        const statusRes = await fetch(statusUrl, {
+          headers: { 'Authorization': `Key ${state.apiKey.trim()}` }
+        });
+        const statusData = await statusRes.json();
+        el.jobProgressBar.style.width = `${Math.min(92, 25 + attempt * 2)}%`;
+
+        if (statusData.status === 'COMPLETED') {
+          const resultRes = await fetch(responseUrl, {
+            headers: { 'Authorization': `Key ${state.apiKey.trim()}` }
+          });
+          const resultData = await resultRes.json();
+          return resultData.video?.url || resultData.output?.url || '';
+        }
+        if (statusData.status === 'FAILED') {
+          throw new Error('Cloud GPU job failed during rendering.');
+        }
+      }
+      throw new Error('Generation timed out after 3 minutes.');
     }
 
     async function triggerGeneration(isExtension = false) {
       if (state.isGenerating) return;
 
-      let rawPrompt = el.promptInput.value.trim();
-      if (isExtension && state.currentClip) {
-        rawPrompt = `${state.currentClip.prompt} — seamless camera continuation (+5s extension)`;
-        el.promptInput.value = rawPrompt;
-        el.charCount.textContent = `${rawPrompt.length} / 500`;
-      }
+      const rawPrompt = el.promptInput.value.trim();
+      const activeChar = state.characters.find(c => c.id === state.activeCharacterId) || null;
 
-      if (!rawPrompt) {
-        showToast('Please enter a prompt or pick a style preset first.', 'warning');
+      if (!rawPrompt && !activeChar && !state.uploadedImageDataUrl && !state.stillRefDataUrl) {
+        showToast('Please enter a prompt or select a character/reference image first.', 'error');
         el.promptInput.focus();
         return;
       }
 
-      const activeChar = getActiveCharacter();
-      const effectivePrompt = activeChar
-        ? `[Character: ${activeChar.trigger}] ${rawPrompt}`
-        : rawPrompt;
-
-      if (state.mode === 'image-to-video' && !state.uploadedImageDataUrl && !isExtension) {
-        if (activeChar && activeChar.refs && activeChar.refs[0]) {
-          state.uploadedImageDataUrl = activeChar.refs[0];
-          el.imagePreview.src = state.uploadedImageDataUrl;
-          el.imagePreview.classList.remove('hidden');
-          el.uploadPlaceholder.classList.add('hidden');
-          el.clearImageBtn.classList.remove('hidden');
-        } else {
-          showToast('Please upload a starting keyframe or lock a character.', 'warning');
-          return;
-        }
-      }
-
-      const estimatedCost = calculateEstimatedCost();
-      if (!state.apiKey && state.credits < estimatedCost) {
-        showToast('Insufficient demo balance. Reset credits in API Settings.', 'error');
+      const cost = calculateEstimatedCost();
+      if (!state.apiKey && state.credits < cost) {
+        showToast('Insufficient demo balance. Reset $25.00 in top-right settings.', 'error');
         return;
       }
 
+      const baseText = rawPrompt || (activeChar ? `${activeChar.name}, ${activeChar.trigger}, cinematic camera motion` : 'Cinematic wide tracking shot, volumetric lighting, 35mm film grain');
+      const effectivePrompt = activeChar
+        ? `[Character: ${activeChar.name} — ${activeChar.trigger}] ${baseText}`
+        : baseText;
+
       state.isGenerating = true;
       el.generateBtn.disabled = true;
-      el.generateBtnText.textContent = state.mode === 'concept-stills' ? 'Rendering Stills...' : 'Synthesizing...';
 
-      const jobId = `FF-${Math.floor(1000 + Math.random() * 9000)}`;
-      el.jobIdDisplay.textContent = `JOB: #${jobId}`;
-      el.overlayJobId.textContent = `#${jobId}`;
+      const jobId = 'FF-' + Math.floor(1000 + Math.random() * 9000);
       el.activeJobHeaderBadge.classList.remove('hidden');
       el.activeJobHeaderBadge.classList.add('flex');
+      el.jobIdDisplay.textContent = `JOB: #${jobId}`;
+      el.overlayJobId.textContent = `#${jobId}`;
 
       el.conceptStillsStageGrid.classList.add('hidden');
       el.aspectFrameWrapper.classList.remove('hidden');
       el.emptyStageState.classList.add('hidden');
-      el.mainVideoPlayer.pause();
       el.mainVideoPlayer.classList.add('hidden');
+      el.proceduralVideoCanvas.classList.add('hidden');
       el.generatingStageState.classList.remove('hidden');
 
       const startTime = performance.now();
@@ -2045,77 +1765,37 @@
       }, 100);
 
       try {
-        if (state.mode === 'concept-stills') {
-          await handleConceptStillsGeneration(jobId, effectivePrompt, rawPrompt, estimatedCost, activeChar);
+        if (state.mode === 'stills') {
+          await handleConceptStillsGeneration(jobId, effectivePrompt, baseText, cost, activeChar);
         } else {
-          await handleVideoGeneration(jobId, effectivePrompt, rawPrompt, estimatedCost, isExtension, activeChar);
+          await handleVideoGeneration(jobId, effectivePrompt, baseText, cost, isExtension, activeChar);
         }
-      } catch (error) {
-        console.error('Generation Error:', error);
-        showToast(`Generation Error: ${error.message || 'Check API settings.'}`, 'error');
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Render failed. Please try again.', 'error');
         el.generatingStageState.classList.add('hidden');
         el.emptyStageState.classList.remove('hidden');
       } finally {
         clearInterval(timerInterval);
         state.isGenerating = false;
         el.generateBtn.disabled = false;
-        el.generateBtnText.textContent = state.mode === 'concept-stills' ? 'Generate Photorealistic Stills' : 'Generate Video';
         el.activeJobHeaderBadge.classList.add('hidden');
         el.activeJobHeaderBadge.classList.remove('flex');
       }
     }
 
     async function handleConceptStillsGeneration(jobId, effectivePrompt, displayPrompt, cost, activeChar) {
-      let generatedStills = [];
+      await runSimulatedQueueStages();
+      const refSrc = state.stillRefDataUrl || (activeChar && activeChar.refs ? activeChar.refs[0] : null);
+      const stills = [];
 
-      if (state.apiKey && state.provider === 'fal') {
-        setQueueProgressUI(25, 'Queued', 'Dispatching to fal.ai Image Endpoint', `Model: ${state.stillModelName}`, 0);
-        const refInput = state.stillRefDataUrl || (activeChar && activeChar.refs ? activeChar.refs[0] : null);
-        const payload = {
-          prompt: effectivePrompt,
-          num_images: state.stillBatchCount,
-          strength: state.refStrength
-        };
-        if (refInput) {
-          payload.image_url = refInput;
-          payload.image_urls = [refInput];
-        }
-
-        const resp = await fetch(`https://fal.run/${state.stillFalEndpoint}`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Key ${state.apiKey.trim()}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(payload)
+      for (let i = 0; i < state.stillBatchCount; i++) {
+        const imageUrl = await synthesizeConceptStillDataUrl(effectivePrompt, state.aspectRatio, refSrc, i);
+        stills.push({
+          id: `${jobId}-S${i + 1}`,
+          imageUrl,
+          label: `Still #${i + 1} (${state.stillModelName})`
         });
-
-        if (!resp.ok) {
-          const errTxt = await resp.text();
-          throw new Error(`fal.ai Image HTTP ${resp.status}: ${errTxt.slice(0, 80)}`);
-        }
-
-        setQueueProgressUI(85, 'Rendering Frames', 'Decoding High-Res Stills', 'Receiving output artifact URLs...', 2);
-        const data = await resp.json();
-        const images = data.images || (data.image ? [data.image] : []);
-        if (!images.length) throw new Error('No images returned from fal.ai.');
-
-        generatedStills = images.map((imgObj, idx) => ({
-          id: `${jobId}-S${idx + 1}`,
-          imageUrl: imgObj.url,
-          gradeLabel: `${state.stillModelName} #${idx + 1}`,
-          prompt: effectivePrompt,
-          aspectRatio: state.aspectRatio
-        }));
-      } else {
-        setQueueProgressUI(22, 'Queued', 'Analyzing Reference Composition', 'Extracting subject geometry & lighting cues...', 0);
-        await new Promise(r => setTimeout(r, 650));
-        setQueueProgressUI(58, 'Rendering Frames', `Synthesizing ${state.stillBatchCount} Photorealistic Still(s)`, `Applying ${state.stillModelName} optical grade...`, 2);
-        await new Promise(r => setTimeout(r, 850));
-
-        const basePhoto = state.stillRefDataUrl || (activeChar && activeChar.refs ? activeChar.refs[0] : null);
-        generatedStills = await synthesizeCanvasConceptStills(basePhoto, effectivePrompt, state.aspectRatio, state.stillBatchCount);
-        setQueueProgressUI(100, 'Completed', 'Concept Stills Ready', 'Displaying contact sheet in lightbox...', 3);
       }
 
       if (!state.apiKey) {
@@ -2124,7 +1804,7 @@
         updateApiModeUI();
       }
 
-      const batchRecord = {
+      const batchItem = {
         id: jobId,
         type: 'still',
         prompt: displayPrompt,
@@ -2133,142 +1813,116 @@
         aspectRatio: state.aspectRatio,
         cost,
         characterName: activeChar ? activeChar.name : null,
-        stills: generatedStills,
+        stills,
         createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
 
-      state.history.unshift(batchRecord);
+      state.history.unshift(batchItem);
       saveHistoryToStorage();
       renderHistoryList();
-      displayConceptStillsBatch(generatedStills, batchRecord);
-      showToast(`Generated ${generatedStills.length} photorealistic concept still(s)!`, 'success');
+      loadConceptStillsIntoViewport(batchItem);
+      showToast(`Generated ${stills.length} photorealistic concept still(s)!`, 'success');
     }
 
-    function displayConceptStillsBatch(stills, batchMeta) {
-      state.currentStillsBatch = stills;
+    function loadConceptStillsIntoViewport(batchItem) {
+      if (activeProceduralAnimId) {
+        cancelAnimationFrame(activeProceduralAnimId);
+        activeProceduralAnimId = null;
+      }
 
+      state.currentStillBatch = batchItem;
       el.generatingStageState.classList.add('hidden');
-      el.emptyStageState.classList.add('hidden');
-      el.mainVideoPlayer.classList.add('hidden');
       el.aspectFrameWrapper.classList.add('hidden');
-
       el.videoMetaPanel.classList.add('hidden');
-      el.videoMetaPanel.classList.remove('flex');
+
       el.stillsMetaPanel.classList.remove('hidden');
       el.stillsMetaPanel.classList.add('flex');
-
-      el.stillsModelTag.textContent = batchMeta.model;
-      el.stillsSpecsTag.textContent = `${stills.length} Still${stills.length > 1 ? 's' : ''} • ${batchMeta.aspectRatio}`;
-      el.stillsPromptText.textContent = batchMeta.prompt;
+      el.stillsModelTag.textContent = batchItem.model;
+      el.stillsSpecsTag.textContent = `${batchItem.stills.length} Still(s) • ${batchItem.aspectRatio}`;
+      el.stillsPromptText.textContent = batchItem.prompt;
 
       el.conceptStillsStageGrid.innerHTML = '';
-      el.conceptStillsStageGrid.className = stills.length === 1
-        ? 'w-full h-full grid grid-cols-1 gap-3.5 z-10'
-        : 'w-full h-full grid grid-cols-1 sm:grid-cols-2 gap-3.5 z-10';
+      el.conceptStillsStageGrid.classList.remove('hidden');
 
-      stills.forEach((still, idx) => {
+      batchItem.stills.forEach((still, index) => {
         const card = document.createElement('div');
-        card.className = 'group relative bg-obsidian-900 border border-slate-700/80 hover:border-cyan-400/70 rounded-xl overflow-hidden shadow-xl flex flex-col justify-between transition-all';
-
+        card.className = 'relative group rounded-xl overflow-hidden border border-slate-700/80 bg-obsidian-900 shadow-lg flex flex-col';
         card.innerHTML = `
-          <div class="relative flex-1 min-h-[190px] bg-black overflow-hidden cursor-zoom-in still-zoom-trigger">
-            <img src="${still.imageUrl}" alt="Concept Still ${idx + 1}" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
-            <div class="absolute top-2 left-2 flex items-center gap-1.5">
-              <span class="text-[10px] font-mono bg-black/80 text-cyan-300 px-2 py-0.5 rounded border border-cyan-500/30">#0${idx + 1}</span>
-              <span class="text-[10px] font-mono bg-black/75 text-slate-200 px-2 py-0.5 rounded truncate max-w-[160px]">${still.gradeLabel}</span>
-            </div>
-            <button type="button" class="still-zoom-trigger absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/75 hover:bg-cyan-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" title="Inspect Full Screen">
-              <i class="fa-solid fa-expand text-xs"></i>
-            </button>
+          <div class="relative flex-1 min-h-[190px] bg-black overflow-hidden cursor-zoom-in">
+            <img src="${still.imageUrl}" alt="${still.label}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            <span class="absolute top-2 left-2 text-[10px] font-mono bg-black/75 text-cyan-300 px-2 py-0.5 rounded border border-cyan-500/30">Frame 0${index + 1}</span>
           </div>
-
-          <div class="p-2.5 bg-obsidian-950 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-1.5">
-            <button type="button" class="animate-still-btn flex-1 min-w-[125px] py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-gradient-to-r from-forge-600 to-cyan-500 hover:from-forge-500 hover:to-cyan-400 text-white shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-              <i class="fa-solid fa-film"></i>
-              <span>Animate in Video →</span>
+          <div class="p-2.5 bg-obsidian-950 border-t border-slate-800 flex items-center justify-between gap-2">
+            <button type="button" class="animate-still-btn flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-gradient-to-r from-forge-600 to-cyan-500 text-white shadow-sm cursor-pointer">
+              <i class="fa-solid fa-film mr-1"></i>Animate in Video →
             </button>
-            <button type="button" class="save-char-still-btn py-1.5 px-2.5 rounded-lg text-[11px] font-medium bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 border border-slate-700 transition-all flex items-center gap-1 cursor-pointer" title="Save to Character Locker">
-              <i class="fa-solid fa-user-plus text-cyan-400"></i>
-              <span class="hidden sm:inline">Character</span>
+            <button type="button" class="zoom-still-btn py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 border border-slate-700 cursor-pointer" title="Inspect Fullscreen">
+              <i class="fa-solid fa-expand"></i>
             </button>
-            <a href="${still.imageUrl}" download="frameforge-still-${idx + 1}.png" class="py-1.5 px-2.5 rounded-lg text-[11px] font-medium bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 border border-slate-700 transition-all flex items-center gap-1" title="Download PNG">
-              <i class="fa-solid fa-download"></i>
-            </a>
           </div>
         `;
 
-        card.querySelectorAll('.still-zoom-trigger').forEach(trigger => {
-          trigger.addEventListener('click', () => openStillLightbox(still, idx));
-        });
-
         card.querySelector('.animate-still-btn').addEventListener('click', () => {
-          sendStillToVideoPipeline(still, batchMeta.prompt);
+          sendStillToVideoStudio(still.imageUrl, batchItem.prompt);
         });
-
-        card.querySelector('.save-char-still-btn').addEventListener('click', () => {
-          openNewCharacterModalWithImage(still.imageUrl, batchMeta.prompt);
+        card.querySelector('.zoom-still-btn').addEventListener('click', () => {
+          openStillLightbox(still, batchItem.prompt);
+        });
+        card.querySelector('img').addEventListener('click', () => {
+          openStillLightbox(still, batchItem.prompt);
         });
 
         el.conceptStillsStageGrid.appendChild(card);
       });
     }
 
-    function sendStillToVideoPipeline(still, originalPrompt) {
-      switchStudioMode('image-to-video');
-      state.uploadedImageDataUrl = still.imageUrl;
-      el.imagePreview.src = still.imageUrl;
+    function sendStillToVideoStudio(imageUrl, promptText) {
+      state.uploadedImageDataUrl = imageUrl;
+      el.imagePreview.src = imageUrl;
       el.imagePreview.classList.remove('hidden');
       el.uploadPlaceholder.classList.add('hidden');
       el.clearImageBtn.classList.remove('hidden');
 
-      const motionPrompt = `Slow cinematic camera push-in, subtle natural movement and atmospheric depth, ${originalPrompt}`;
-      el.promptInput.value = motionPrompt.slice(0, 500);
-      el.charCount.textContent = `${el.promptInput.value.length} / 500`;
-
-      el.conceptStillsStageGrid.classList.add('hidden');
-      el.aspectFrameWrapper.classList.remove('hidden');
-      el.stillsMetaPanel.classList.add('hidden');
-      el.emptyStageState.classList.remove('hidden');
-
-      showToast('Concept still loaded as Starting Keyframe! Click Generate Video.', 'success');
-    }
-
-    function openStillLightbox(still, index) {
-      state.lightboxStill = still;
-      el.lightboxTitle.textContent = `Concept Still #0${index + 1} • ${still.gradeLabel}`;
-      el.lightboxImg.src = still.imageUrl;
-      el.lightboxPrompt.textContent = still.prompt;
-      el.lightboxDownloadBtn.href = still.imageUrl;
-      el.stillLightboxModal.classList.remove('hidden');
-    }
-
-    function openNewCharacterModalWithImage(imgDataUrl = null, suggestedPrompt = '') {
-      state.tempCharRefs = [imgDataUrl, null, null];
-      el.charNameInput.value = '';
-      el.charRoleInput.value = '';
-      el.charTriggerInput.value = suggestedPrompt ? suggestedPrompt.slice(0, 180) : '';
-
-      for (let i = 0; i < 3; i++) {
-        const imgEl = document.getElementById(`charRefImg${i}`);
-        if (state.tempCharRefs[i]) {
-          imgEl.src = state.tempCharRefs[i];
-          imgEl.classList.remove('hidden');
-        } else {
-          imgEl.src = '';
-          imgEl.classList.add('hidden');
-        }
+      switchGenerationMode('img2vid');
+      if (!el.promptInput.value.trim()) {
+        el.promptInput.value = `Slow cinematic camera push-in, subtle atmospheric motion, ${promptText}`.slice(0, 500);
+        el.charCount.textContent = `${el.promptInput.value.length} / 500`;
       }
-      el.newCharacterModal.classList.remove('hidden');
+      showToast('Loaded concept still into Img2Vid Starting Keyframe!', 'success');
+    }
+
+    function openStillLightbox(still, promptText) {
+      el.lightboxTitle.textContent = still.label;
+      el.lightboxImg.src = still.imageUrl;
+      el.lightboxPrompt.textContent = promptText;
+      el.lightboxDownloadBtn.href = still.imageUrl;
+      el.lightboxSendToVideoBtn.onclick = () => {
+        el.stillLightboxModal.classList.add('hidden');
+        sendStillToVideoStudio(still.imageUrl, promptText);
+      };
+      el.stillLightboxModal.classList.remove('hidden');
     }
 
     async function handleVideoGeneration(jobId, effectivePrompt, displayPrompt, cost, isExtension, activeChar) {
       let finalVideoUrl = '';
+      let isCanvasFallback = false;
+      let renderOptions = null;
 
       if (state.apiKey && state.provider === 'fal') {
         finalVideoUrl = await executeLiveFalQueueGeneration(effectivePrompt);
       } else {
         await runSimulatedQueueStages();
-        finalVideoUrl = getSampleVideoForPrompt(effectivePrompt);
+        const refImg = state.uploadedImageDataUrl || (activeChar && activeChar.refs ? activeChar.refs[0] : null);
+        const synthesized = await synthesizeProceduralVideoBlob(
+          effectivePrompt,
+          state.aspectRatio,
+          state.duration,
+          refImg,
+          activeChar ? activeChar.name : null
+        );
+        finalVideoUrl = synthesized.url;
+        isCanvasFallback = synthesized.isCanvasFallback;
+        renderOptions = synthesized.renderOptions;
       }
 
       if (!state.apiKey) {
@@ -2289,6 +1943,8 @@
         cost,
         characterName: activeChar ? activeChar.name : null,
         videoUrl: finalVideoUrl,
+        isCanvasFallback,
+        renderOptions,
         createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
 
@@ -2296,104 +1952,15 @@
       saveHistoryToStorage();
       renderHistoryList();
       loadClipIntoViewport(newClip, true);
-      showToast(`Render #${jobId} completed successfully!`, 'success');
-    }
-
-    function setQueueProgressUI(percent, stageBadge, title, subtitle, activeStepIndex) {
-      el.jobProgressBar.style.width = `${percent}%`;
-      el.jobStageBadge.textContent = stageBadge;
-      el.jobStageTitle.textContent = title;
-      el.jobStageSubtitle.textContent = subtitle;
-
-      const steps = [el.stepQueued, el.stepGpu, el.stepRender, el.stepEncode];
-      steps.forEach((stepEl, idx) => {
-        stepEl.className = idx <= activeStepIndex
-          ? 'text-cyan-400 font-semibold transition-colors'
-          : 'text-slate-500 transition-colors';
-      });
-    }
-
-    function runSimulatedQueueStages() {
-      return new Promise((resolve) => {
-        setQueueProgressUI(15, 'Queued', 'Job Queued in Scheduler', 'Waiting for available H100 inference worker...', 0);
-        setTimeout(() => {
-          setQueueProgressUI(38, 'Initializing GPU', 'Initializing Tensor Weights', `Loading ${state.modelName} checkpoint into VRAM...`, 1);
-        }, 850);
-        setTimeout(() => {
-          setQueueProgressUI(74, 'Rendering Frames', 'Denoising Latent Diffusion Frames', `Synthesizing ${state.duration * 24} frames at ${state.resolution}...`, 2);
-        }, 1950);
-        setTimeout(() => {
-          setQueueProgressUI(94, 'Encoding MP4', 'Muxing H.264 Video & Audio', 'Finalizing MP4 container and CDN delivery...', 3);
-        }, 3100);
-        setTimeout(() => {
-          setQueueProgressUI(100, 'Completed', 'Render Ready', 'Streaming output to viewport...', 3);
-          resolve();
-        }, 3800);
-      });
-    }
-
-    async function executeLiveFalQueueGeneration(promptText) {
-      setQueueProgressUI(20, 'Queued', 'Dispatching to queue.fal.run', `Endpoint: ${state.falEndpoint}`, 0);
-
-      const payload = {
-        prompt: promptText,
-        aspect_ratio: state.aspectRatio
-      };
-
-      if (state.mode === 'image-to-video' && state.uploadedImageDataUrl) {
-        payload.image_url = state.uploadedImageDataUrl;
-      }
-
-      const submitResp = await fetch(`https://queue.fal.run/${state.falEndpoint}`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Key ${state.apiKey.trim()}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      });
-
-      if (!submitResp.ok) {
-        const errText = await submitResp.text();
-        throw new Error(`fal.ai HTTP ${submitResp.status}: ${errText.slice(0, 80)}`);
-      }
-
-      const queueData = await submitResp.json();
-      const statusUrl = queueData.status_url;
-      const responseUrl = queueData.response_url;
-      if (!statusUrl || !responseUrl) throw new Error('Invalid queue response from fal.ai');
-
-      setQueueProgressUI(45, 'Initializing GPU', 'Worker Assigned on fal.ai', 'Polling asynchronous inference status...', 1);
-
-      let attempts = 0;
-      while (attempts < 60) {
-        await new Promise(r => setTimeout(r, 3000));
-        attempts++;
-
-        const pollResp = await fetch(statusUrl, {
-          headers: { 'Authorization': `Key ${state.apiKey.trim()}` }
-        });
-        const pollJson = await pollResp.json();
-
-        if (pollJson.status === 'IN_PROGRESS') {
-          setQueueProgressUI(75, 'Rendering Frames', 'Synthesizing Video Frames', 'Inference running on fal.ai GPU cluster...', 2);
-        } else if (pollJson.status === 'COMPLETED') {
-          setQueueProgressUI(95, 'Encoding MP4', 'Fetching Completed Video', 'Downloading output artifact URL...', 3);
-          const resultResp = await fetch(responseUrl, {
-            headers: { 'Authorization': `Key ${state.apiKey.trim()}` }
-          });
-          const resultData = await resultResp.json();
-          const videoUrl = resultData?.video?.url || resultData?.output?.url;
-          if (!videoUrl) throw new Error('No video URL returned in fal.ai response.');
-          return videoUrl;
-        } else if (pollJson.status === 'FAILED') {
-          throw new Error('fal.ai job status returned FAILED.');
-        }
-      }
-      throw new Error('Generation timed out after 3 minutes.');
+      showToast(`Render #${jobId} completed and playing in viewport!`, 'success');
     }
 
     function loadClipIntoViewport(clip, autoPlay = true) {
+      if (activeProceduralAnimId) {
+        cancelAnimationFrame(activeProceduralAnimId);
+        activeProceduralAnimId = null;
+      }
+
       state.currentClip = clip;
       state.aspectRatio = clip.aspectRatio || '16:9';
       updateViewportAspect();
@@ -2404,10 +1971,34 @@
       el.emptyStageState.classList.add('hidden');
       el.generatingStageState.classList.add('hidden');
 
-      el.mainVideoPlayer.src = clip.videoUrl;
-      el.mainVideoPlayer.classList.remove('hidden');
-      if (autoPlay) {
-        el.mainVideoPlayer.play().catch(() => {});
+      if (clip.videoUrl && !clip.isCanvasFallback) {
+        el.proceduralVideoCanvas.classList.add('hidden');
+        el.mainVideoPlayer.src = clip.videoUrl;
+        el.mainVideoPlayer.classList.remove('hidden');
+        el.mainVideoPlayer.load();
+        if (autoPlay) {
+          el.mainVideoPlayer.play().catch(() => {});
+        }
+      } else {
+        el.mainVideoPlayer.classList.add('hidden');
+        el.proceduralVideoCanvas.classList.remove('hidden');
+        const canvas = el.proceduralVideoCanvas;
+        canvas.width = clip.aspectRatio === '9:16' ? 480 : (clip.aspectRatio === '1:1' ? 640 : 854);
+        canvas.height = clip.aspectRatio === '9:16' ? 854 : (clip.aspectRatio === '1:1' ? 640 : 480);
+        const ctx = canvas.getContext('2d');
+        const opts = clip.renderOptions || {
+          promptText: clip.effectivePrompt || clip.prompt,
+          sourceImg: null,
+          characterName: clip.characterName,
+          aspectRatio: clip.aspectRatio
+        };
+        const startTs = performance.now();
+        const animateLoop = (now) => {
+          const t = ((now - startTs) % 4000) / 4000;
+          renderCinematicFrameToCanvas(ctx, canvas.width, canvas.height, t, opts);
+          activeProceduralAnimId = requestAnimationFrame(animateLoop);
+        };
+        activeProceduralAnimId = requestAnimationFrame(animateLoop);
       }
 
       el.stillsMetaPanel.classList.add('hidden');
@@ -2425,13 +2016,21 @@
         el.metaCharTag.classList.add('hidden');
       }
 
-      el.downloadVideoBtn.href = clip.videoUrl;
-      el.downloadVideoBtn.setAttribute('download', `frameforge-${clip.id.toLowerCase()}.mp4`);
+      if (clip.videoUrl) {
+        el.downloadVideoBtn.href = clip.videoUrl;
+        el.downloadVideoBtn.setAttribute('download', `frameforge-${clip.id.toLowerCase()}.webm`);
+      }
     }
 
     function saveHistoryToStorage() {
       try {
-        localStorage.setItem('frameforge_history', JSON.stringify(state.history.slice(0, 18)));
+        const serializable = state.history.slice(0, 18).map(item => {
+          if (item.videoUrl && item.videoUrl.startsWith('blob:')) {
+            return { ...item, videoUrl: '', isCanvasFallback: true };
+          }
+          return item;
+        });
+        localStorage.setItem('frameforge_history', JSON.stringify(serializable));
       } catch (e) {
         console.warn('Could not save full gallery to localStorage:', e);
       }
@@ -2444,14 +2043,12 @@
       } catch (e) {
         state.history = [];
       }
-      renderHistoryList();
     }
 
     function renderHistoryList() {
       const filtered = state.history.filter(item => {
         if (state.galleryFilter === 'all') return true;
-        if (state.galleryFilter === 'still') return item.type === 'still';
-        return item.type !== 'still';
+        return item.type === state.galleryFilter;
       });
 
       el.historyCountBadge.textContent = filtered.length;
@@ -2459,359 +2056,492 @@
 
       if (filtered.length === 0) {
         el.historyListContainer.innerHTML = `
-          <div class="col-span-full flex flex-col items-center justify-center text-center py-10 px-4 border border-dashed border-slate-800 rounded-xl">
-            <i class="fa-solid fa-photo-film text-slate-600 text-2xl mb-2"></i>
-            <p class="text-xs font-medium text-slate-400">No items in this view</p>
-            <p class="text-[11px] text-slate-500 mt-1">Generated videos and concept stills appear here automatically.</p>
+          <div class="col-span-full text-center py-8 px-4 border border-dashed border-slate-800 rounded-xl">
+            <i class="fa-solid fa-film text-slate-600 text-xl mb-2"></i>
+            <p class="text-xs text-slate-400">No renders yet. Generate concept stills or videos to populate your gallery.</p>
           </div>
         `;
         return;
       }
 
-      filtered.forEach((item) => {
+      filtered.forEach(item => {
         const isStill = item.type === 'still';
-        const card = document.createElement('div');
-        card.className = 'group bg-obsidian-950 hover:bg-obsidian-850 border border-slate-800 hover:border-forge-500/50 rounded-xl p-2.5 transition-all flex flex-col gap-2 cursor-pointer';
-
         const thumbHtml = isStill
           ? `<img src="${item.stills[0]?.imageUrl}" alt="Concept Still" class="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />`
-          : `<video src="${item.videoUrl}#t=0.5" muted preload="metadata" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300"></video>`;
+          : (item.videoUrl
+              ? `<video src="${item.videoUrl}" muted playsinline class="w-full h-full object-cover opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300"></video>`
+              : `<div class="w-full h-full bg-gradient-to-br from-indigo-950 via-obsidian-900 to-cyan-950 flex items-center justify-center"><i class="fa-solid fa-play text-cyan-400 text-lg"></i></div>`);
 
-        const badgeHtml = isStill
-          ? `<span class="absolute top-1.5 left-1.5 text-[10px] font-mono bg-cyan-950/90 text-cyan-300 px-1.5 py-0.5 rounded border border-cyan-500/40"><i class="fa-solid fa-camera mr-1"></i>${item.stills.length} Still${item.stills.length > 1 ? 's' : ''}</span>`
-          : `<span class="absolute top-1.5 left-1.5 text-[10px] font-mono bg-black/75 text-slate-200 px-1.5 py-0.5 rounded border border-white/10">${item.aspectRatio} • ${item.duration}s</span>`;
-
+        const card = document.createElement('div');
+        card.className = 'group bg-obsidian-950 border border-slate-800/90 hover:border-forge-500/50 rounded-xl overflow-hidden transition-all flex flex-col cursor-pointer';
         card.innerHTML = `
-          <div class="relative aspect-video rounded-lg overflow-hidden bg-black border border-slate-800/80">
+          <div class="relative aspect-video bg-black overflow-hidden">
             ${thumbHtml}
-            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
-            ${badgeHtml}
-            ${item.characterName ? `<span class="absolute bottom-1.5 left-1.5 text-[9px] font-mono bg-forge-950/90 text-forge-300 px-1.5 py-0.5 rounded border border-forge-500/30">${item.characterName}</span>` : ''}
+            <span class="absolute top-2 left-2 text-[10px] font-mono px-2 py-0.5 rounded ${isStill ? 'bg-cyan-500/80 text-white' : 'bg-forge-600/85 text-white'}">
+              ${isStill ? 'STILLS' : item.duration + 's VIDEO'}
+            </span>
+            <button type="button" class="delete-item-btn absolute top-2 right-2 w-6 h-6 rounded-lg bg-black/70 hover:bg-rose-600 text-slate-300 hover:text-white text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" title="Delete">
+              <i class="fa-solid fa-trash"></i>
+            </button>
           </div>
-
-          <p class="text-xs text-slate-300 line-clamp-2 leading-snug">${item.prompt}</p>
-
-          <div class="flex items-center justify-between pt-1 border-t border-slate-800/70 text-[11px] text-slate-500">
-            <span class="font-mono truncate max-w-[120px]">${item.model.split(' ')[0]} • ${item.createdAt}</span>
-            <div class="flex items-center gap-1">
-              ${isStill ? `<button type="button" class="hist-animate-btn p-1.5 text-cyan-400 hover:text-cyan-300 rounded-lg hover:bg-obsidian-800 transition-colors" title="Animate in Video"><i class="fa-solid fa-film"></i></button>` : ''}
-              <button type="button" class="hist-copy-btn p-1.5 hover:text-cyan-400 rounded-lg hover:bg-obsidian-800 transition-colors" title="Copy Prompt">
-                <i class="fa-regular fa-copy"></i>
-              </button>
-              <button type="button" class="hist-del-btn p-1.5 hover:text-rose-400 rounded-lg hover:bg-obsidian-800 transition-colors" title="Delete">
-                <i class="fa-regular fa-trash-can"></i>
-              </button>
+          <div class="p-2.5 flex flex-col gap-1">
+            <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+              <span class="truncate">${item.model}</span>
+              <span>${item.createdAt}</span>
             </div>
+            <p class="text-xs text-slate-200 line-clamp-2">${item.prompt}</p>
           </div>
         `;
 
         card.addEventListener('click', (e) => {
-          if (e.target.closest('button')) return;
+          if (e.target.closest('.delete-item-btn')) return;
           if (isStill) {
-            displayConceptStillsBatch(item.stills, item);
-            showToast(`Loaded Concept Stills #${item.id} into lightbox.`, 'info');
+            loadConceptStillsIntoViewport(item);
           } else {
             loadClipIntoViewport(item, true);
-            showToast(`Loaded #${item.id} into viewport.`, 'info');
           }
         });
 
-        if (isStill) {
-          card.querySelector('.hist-animate-btn').addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (item.stills && item.stills[0]) {
-              sendStillToVideoPipeline(item.stills[0], item.prompt);
-            }
-          });
-        }
-
-        card.querySelector('.hist-copy-btn').addEventListener('click', (e) => {
-          e.stopPropagation();
-          copyTextToClipboard(item.prompt);
-        });
-
-        card.querySelector('.hist-del-btn').addEventListener('click', (e) => {
+        card.querySelector('.delete-item-btn').addEventListener('click', (e) => {
           e.stopPropagation();
           state.history = state.history.filter(h => h.id !== item.id);
           saveHistoryToStorage();
           renderHistoryList();
-          showToast(`Removed #${item.id} from gallery.`, 'info');
         });
 
         el.historyListContainer.appendChild(card);
       });
     }
 
-    function openStepGuideModal() {
-      if (el.stepGuideModal) el.stepGuideModal.classList.remove('hidden');
+    function saveCharactersToStorage() {
+      try {
+        localStorage.setItem('frameforge_characters', JSON.stringify(state.characters));
+      } catch (e) {
+        console.warn('Could not persist characters:', e);
+      }
     }
 
-    function closeStepGuideModal() {
-      if (el.stepGuideModal) el.stepGuideModal.classList.add('hidden');
+    function loadCharactersFromStorage() {
+      try {
+        const raw = localStorage.getItem('frameforge_characters');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.characters = parsed;
+            return;
+          }
+        }
+      } catch (e) {}
+      state.characters = [...DEFAULT_CHARACTERS];
+    }
+
+    function renderCharacterLocker() {
+      const approvedCount = state.characters.filter(c => c.approved !== false).length;
+      if (el.approvedCharCountPill) el.approvedCharCountPill.textContent = approvedCount;
+
+      el.characterLockerStrip.innerHTML = '';
+      state.characters.forEach(char => {
+        const isLocked = state.activeCharacterId === char.id;
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `flex-shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
+          isLocked
+            ? 'bg-forge-500/20 border-forge-400 text-white shadow-sm'
+            : 'bg-obsidian-900 border-slate-800 hover:border-slate-600 text-slate-300'
+        }`;
+        chip.innerHTML = `
+          <img src="${char.refs[0]}" alt="${char.name}" class="w-6 h-6 rounded-lg object-cover border border-slate-700" />
+          <div class="max-w-[90px]">
+            <p class="text-[11px] font-semibold truncate">${char.name}</p>
+            <p class="text-[9px] text-slate-400 truncate">${char.role || 'Cast'}</p>
+          </div>
+        `;
+        chip.addEventListener('click', () => {
+          if (state.activeCharacterId === char.id) {
+            unlockActiveCharacter();
+          } else {
+            lockCharacter(char.id);
+          }
+        });
+        el.characterLockerStrip.appendChild(chip);
+      });
+    }
+
+    function lockCharacter(charId) {
+      const char = state.characters.find(c => c.id === charId);
+      if (!char) return;
+      state.activeCharacterId = char.id;
+      el.activeCharBanner.classList.remove('hidden');
+      el.activeCharBanner.classList.add('flex');
+      el.activeCharName.textContent = char.name;
+      el.useCharPhotoForStillBtn.classList.remove('hidden');
+      renderCharacterLocker();
+      showToast(`Locked character: ${char.name}`, 'info');
+    }
+
+    function unlockActiveCharacter() {
+      state.activeCharacterId = null;
+      el.activeCharBanner.classList.add('hidden');
+      el.activeCharBanner.classList.remove('flex');
+      el.useCharPhotoForStillBtn.classList.add('hidden');
+      renderCharacterLocker();
+    }
+
+    function renderCharacterHubGrid() {
+      if (!el.characterHubGrid) return;
+      const filtered = state.characters.filter(c => {
+        if (state.hubFilter === 'approved') return c.approved !== false;
+        if (state.hubFilter === 'pending') return c.approved === false;
+        return true;
+      });
+
+      el.characterHubGrid.innerHTML = '';
+      filtered.forEach(char => {
+        const isApproved = char.approved !== false;
+        const card = document.createElement('div');
+        card.className = 'bg-obsidian-900 border border-slate-800/90 rounded-2xl p-4 flex flex-col gap-3 shadow-lg';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-bold text-white">${char.name}</h3>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded-full ${
+                  isApproved
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                }">${isApproved ? 'Approved' : 'Pending Review'}</span>
+              </div>
+              <p class="text-xs text-slate-400">${char.role || 'Custom Cast'}</p>
+            </div>
+            <button type="button" class="toggle-approve-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 border border-slate-700 cursor-pointer">
+              ${isApproved ? 'Unapprove' : 'Approve Character'}
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            ${(char.refs || []).slice(0, 3).map((src, i) => `
+              <div class="relative aspect-square rounded-xl overflow-hidden border border-slate-800 bg-black">
+                <img src="${src}" alt="Angle ${i + 1}" class="w-full h-full object-cover" />
+                <span class="absolute bottom-1 left-1 text-[9px] font-mono bg-black/75 text-slate-300 px-1.5 py-0.2 rounded">${i === 0 ? 'Front' : i === 1 ? 'Side' : 'Full'}</span>
+              </div>
+            `).join('')}
+          </div>
+          <p class="text-xs text-slate-300 bg-obsidian-950 border border-slate-800/80 rounded-xl p-2.5 line-clamp-2">${char.trigger}</p>
+          <div class="flex items-center justify-end pt-1">
+            <button type="button" class="use-in-studio-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-forge-600 to-cyan-500 text-white shadow-sm cursor-pointer">
+              Use in Video Studio →
+            </button>
+          </div>
+        `;
+
+        card.querySelector('.toggle-approve-btn').addEventListener('click', () => {
+          char.approved = !isApproved;
+          saveCharactersToStorage();
+          renderCharacterLocker();
+          renderCharacterHubGrid();
+          showToast(`${char.name} marked as ${char.approved ? 'Approved' : 'Pending Review'}.`, 'info');
+        });
+
+        card.querySelector('.use-in-studio-btn').addEventListener('click', () => {
+          lockCharacter(char.id);
+          switchWorkspaceView('studio');
+        });
+
+        el.characterHubGrid.appendChild(card);
+      });
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
     }
 
     function bindEvents() {
-      // Step-by-Step Guide & Quick-Start Workflow Banner
-      if (el.openGuideModalBtn) el.openGuideModalBtn.addEventListener('click', openStepGuideModal);
-      if (el.bannerOpenFullGuideBtn) el.bannerOpenFullGuideBtn.addEventListener('click', openStepGuideModal);
-      if (el.emptyStageOpenGuideBtn) el.emptyStageOpenGuideBtn.addEventListener('click', openStepGuideModal);
-      if (el.closeGuideModalBtn) el.closeGuideModalBtn.addEventListener('click', closeStepGuideModal);
-      if (el.gotItCloseGuideBtn) el.gotItCloseGuideBtn.addEventListener('click', closeStepGuideModal);
-      if (el.stepGuideModal) {
-        el.stepGuideModal.addEventListener('click', (e) => {
-          if (e.target === el.stepGuideModal) closeStepGuideModal();
-        });
-      }
+      // Workspace Navigation
+      el.navStudioViewBtn?.addEventListener('click', () => switchWorkspaceView('studio'));
+      el.navCharacterHubBtn?.addEventListener('click', () => switchWorkspaceView('hub'));
 
-      if (el.dismissWorkflowBannerBtn && el.workflowGuideBanner) {
-        el.dismissWorkflowBannerBtn.addEventListener('click', () => {
-          el.workflowGuideBanner.classList.add('hidden');
-        });
-      }
+      // Step-by-Step Guide Modal & Quick-Start Banner
+      el.openGuideModalBtn?.addEventListener('click', () => el.stepGuideModal?.classList.remove('hidden'));
+      el.bannerOpenFullGuideBtn?.addEventListener('click', () => el.stepGuideModal?.classList.remove('hidden'));
+      el.emptyStageOpenGuideBtn?.addEventListener('click', () => el.stepGuideModal?.classList.remove('hidden'));
+      el.closeGuideModalBtn?.addEventListener('click', () => el.stepGuideModal?.classList.add('hidden'));
+      el.gotItCloseGuideBtn?.addEventListener('click', () => el.stepGuideModal?.classList.add('hidden'));
+      el.dismissWorkflowBannerBtn?.addEventListener('click', () => el.workflowGuideBanner?.classList.add('hidden'));
 
-      if (el.quickStep1Btn) {
-        el.quickStep1Btn.addEventListener('click', () => switchWorkspacePage('character-hub'));
-      }
-      if (el.quickStep2Btn) {
-        el.quickStep2Btn.addEventListener('click', () => {
-          switchWorkspacePage('studio');
-          switchStudioMode('concept-stills');
-          el.promptInput.focus();
-        });
-      }
-      if (el.quickStep3Btn) {
-        el.quickStep3Btn.addEventListener('click', () => {
-          switchWorkspacePage('studio');
-          switchStudioMode('text-to-video');
-          el.promptInput.focus();
-        });
-      }
-      if (el.quickStep4Btn) {
-        el.quickStep4Btn.addEventListener('click', () => {
-          switchWorkspacePage('studio');
-          if (state.currentClip) {
-            el.videoMetaPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            showToast('Use Extend Clip (+5s) or Download MP4 below the player.', 'info');
-          } else {
-            showToast('Generate a video first, then Extend (+5s) or Download MP4 here.', 'info');
-          }
-        });
-      }
+      el.quickStep1Btn?.addEventListener('click', () => switchWorkspaceView('hub'));
+      el.quickStep2Btn?.addEventListener('click', () => {
+        switchWorkspaceView('studio');
+        switchGenerationMode('stills');
+      });
+      el.quickStep3Btn?.addEventListener('click', () => {
+        switchWorkspaceView('studio');
+        switchGenerationMode('text2vid');
+        el.promptInput?.focus();
+      });
+      el.quickStep4Btn?.addEventListener('click', () => {
+        if (state.currentClip) {
+          el.downloadVideoBtn?.click();
+        } else {
+          showToast('Generate a video clip first to extend or download it!', 'info');
+        }
+      });
 
-      el.guideJumpBtns.forEach((btn) => {
+      document.querySelectorAll('.guide-jump-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const action = btn.dataset.guideAction;
-          closeStepGuideModal();
-          if (action === 'step1') {
-            switchWorkspacePage('character-hub');
-          } else if (action === 'step2') {
-            switchWorkspacePage('studio');
-            switchStudioMode('concept-stills');
-            el.promptInput.focus();
-          } else if (action === 'step3') {
-            switchWorkspacePage('studio');
-            switchStudioMode('text-to-video');
-            el.promptInput.focus();
-          } else if (action === 'step4') {
-            if (el.apiKeyInput) el.apiKeyInput.value = state.apiKey;
-            if (el.apiSettingsModal) el.apiSettingsModal.classList.remove('hidden');
+          el.stepGuideModal?.classList.add('hidden');
+          if (action === 'step1') switchWorkspaceView('hub');
+          if (action === 'step2') { switchWorkspaceView('studio'); switchGenerationMode('stills'); }
+          if (action === 'step3') { switchWorkspaceView('studio'); switchGenerationMode('text2vid'); }
+          if (action === 'step4') { el.apiKeyInput.value = state.apiKey; el.apiSettingsModal?.classList.remove('hidden'); }
+        });
+      });
+
+      // Mode Tabs
+      el.tabConceptStills?.addEventListener('click', () => switchGenerationMode('stills'));
+      el.tabTextToVideo?.addEventListener('click', () => switchGenerationMode('text2vid'));
+      el.tabImageToVideo?.addEventListener('click', () => switchGenerationMode('img2vid'));
+
+      // Character Locker & Modals
+      el.unlockCharBtn?.addEventListener('click', unlockActiveCharacter);
+      el.openNewCharModalBtn?.addEventListener('click', () => el.newCharacterModal?.classList.remove('hidden'));
+      el.hubOpenNewCharBtn?.addEventListener('click', () => el.newCharacterModal?.classList.remove('hidden'));
+      el.closeNewCharModalBtn?.addEventListener('click', () => el.newCharacterModal?.classList.add('hidden'));
+      el.cancelNewCharBtn?.addEventListener('click', () => el.newCharacterModal?.classList.add('hidden'));
+
+      document.querySelectorAll('.char-ref-input').forEach(input => {
+        input.addEventListener('change', async (e) => {
+          const slot = Number(e.target.dataset.slot);
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const dataUrl = await readFileAsDataUrl(file);
+          state.draftCharRefs[slot] = dataUrl;
+          const imgEl = document.getElementById(`charRefImg${slot}`);
+          if (imgEl) {
+            imgEl.src = dataUrl;
+            imgEl.classList.remove('hidden');
           }
         });
       });
 
-      if (el.providerSelect) {
-        el.providerSelect.addEventListener('change', (e) => {
-          state.provider = e.target.value;
-          showToast(`Switched API provider to ${e.target.options[e.target.selectedIndex].text}`, 'info');
-        });
-      }
-
-      // Mode Tabs
-      el.tabConceptStills.addEventListener('click', () => switchStudioMode('concept-stills'));
-      el.tabTextToVideo.addEventListener('click', () => switchStudioMode('text-to-video'));
-      el.tabImageToVideo.addEventListener('click', () => switchStudioMode('image-to-video'));
-
-      // Character Locker Events
-      el.unlockCharBtn.addEventListener('click', () => {
-        state.activeCharacterId = null;
-        renderCharacterLocker();
-        showToast('Character unlocked.', 'info');
-      });
-
-      el.openNewCharModalBtn.addEventListener('click', () => openNewCharacterModalWithImage(null, ''));
-      el.closeNewCharModalBtn.addEventListener('click', () => el.newCharacterModal.classList.add('hidden'));
-      el.cancelNewCharBtn.addEventListener('click', () => el.newCharacterModal.classList.add('hidden'));
-
-      el.charRefInputs.forEach((input) => {
-        input.addEventListener('change', (e) => {
-          const slot = parseInt(input.dataset.slot, 10);
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            state.tempCharRefs[slot] = ev.target.result;
-            const imgEl = document.getElementById(`charRefImg${slot}`);
-            imgEl.src = ev.target.result;
+      el.generatePresetAvatarBtn?.addEventListener('click', () => {
+        const name = el.charNameInput.value.trim() || 'Hero';
+        const initials = name.slice(0, 2).toUpperCase();
+        state.draftCharRefs = [
+          makeAvatarSvg('#0f172a', '#4f46e5', initials, '#818cf8'),
+          makeAvatarSvg('#1e1b4b', '#0e7490', 'SIDE', '#22d3ee'),
+          makeAvatarSvg('#090d16', '#312e81', 'FULL', '#a5b4fc')
+        ];
+        [0, 1, 2].forEach(slot => {
+          const imgEl = document.getElementById(`charRefImg${slot}`);
+          if (imgEl) {
+            imgEl.src = state.draftCharRefs[slot];
             imgEl.classList.remove('hidden');
-          };
-          reader.readAsDataURL(file);
+          }
         });
+        showToast('Generated 3-angle stylized character preset!', 'success');
       });
 
-      el.generatePresetAvatarBtn.addEventListener('click', () => {
-        const initials = (el.charNameInput.value.trim() || 'CH').slice(0, 2).toUpperCase();
-        const presetUrl = makeAvatarSvg('#1e1b4b', '#06b6d4', initials, '#38bdf8');
-        state.tempCharRefs[0] = presetUrl;
-        const imgEl = document.getElementById('charRefImg0');
-        imgEl.src = presetUrl;
-        imgEl.classList.remove('hidden');
-        showToast('Stylized preset portrait generated.', 'info');
-      });
-
-      el.saveNewCharBtn.addEventListener('click', () => {
+      el.saveNewCharBtn?.addEventListener('click', () => {
         const name = el.charNameInput.value.trim();
-        const role = el.charRoleInput.value.trim() || 'Custom Subject';
+        const role = el.charRoleInput.value.trim() || 'Lead Cast';
         const trigger = el.charTriggerInput.value.trim();
         if (!name || !trigger) {
-          showToast('Please enter both a Character Name and Visual Trigger Description.', 'warning');
+          showToast('Please enter a Character Name and Visual Trigger Description.', 'error');
           return;
         }
-        const validRefs = state.tempCharRefs.filter(Boolean);
-        if (validRefs.length === 0) {
-          validRefs.push(makeAvatarSvg('#1e1b4b', '#4f46e5', name.slice(0, 2).toUpperCase(), '#818cf8'));
-        }
+        const initials = name.slice(0, 2).toUpperCase();
+        const refs = [
+          state.draftCharRefs[0] || makeAvatarSvg('#0f172a', '#4f46e5', initials, '#818cf8'),
+          state.draftCharRefs[1] || makeAvatarSvg('#1e1b4b', '#0e7490', 'SIDE', '#22d3ee'),
+          state.draftCharRefs[2] || makeAvatarSvg('#090d16', '#312e81', 'FULL', '#a5b4fc')
+        ];
         const newChar = {
-          id: `char-${Date.now()}`,
+          id: 'char-' + Date.now(),
           name,
           role,
-          status: 'approved',
-          style: 'Custom Uploaded Cast',
           trigger,
-          refs: validRefs
+          approved: true,
+          refs
         };
         state.characters.unshift(newChar);
-        state.activeCharacterId = newChar.id;
         saveCharactersToStorage();
         renderCharacterLocker();
         renderCharacterHubGrid();
-        el.newCharacterModal.classList.add('hidden');
-        showToast(`Saved & approved character "${name}"!`, 'success');
+        lockCharacter(newChar.id);
+        el.charNameInput.value = '';
+        el.charRoleInput.value = '';
+        el.charTriggerInput.value = '';
+        state.draftCharRefs = [null, null, null];
+        [0, 1, 2].forEach(slot => document.getElementById(`charRefImg${slot}`)?.classList.add('hidden'));
+        el.newCharacterModal?.classList.add('hidden');
       });
 
-      // Concept Stills Reference Dropzone
-      el.stillDropZone.addEventListener('click', () => el.stillFileInput.click());
-      el.stillFileInput.addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) handleStillRefFile(e.target.files[0]);
+      // Character Hub Sheet Forge
+      el.hubRefFileInput?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        state.hubRefDataUrl = await readFileAsDataUrl(file);
+        el.hubRefThumb.src = state.hubRefDataUrl;
+        el.hubRefThumb.classList.remove('hidden');
+        el.hubRefStatusText.textContent = file.name;
       });
-      el.stillDropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        el.stillDropZone.classList.add('border-cyan-400', 'bg-cyan-500/10');
-      });
-      el.stillDropZone.addEventListener('dragleave', () => {
-        el.stillDropZone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
-      });
-      el.stillDropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        el.stillDropZone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
-        if (e.dataTransfer.files && e.dataTransfer.files[0]) handleStillRefFile(e.dataTransfer.files[0]);
-      });
-      el.clearStillRefBtn.addEventListener('click', clearStillRefImage);
 
-      el.useCharPhotoForStillBtn.addEventListener('click', () => {
-        const activeChar = getActiveCharacter();
-        if (activeChar && activeChar.refs && activeChar.refs[0]) {
+      el.hubGenerateCharBtn?.addEventListener('click', () => {
+        const name = el.hubCharName.value.trim();
+        const role = el.hubCharRole.value.trim() || 'Featured Cast';
+        const style = el.hubCharStyle.value;
+        const prompt = el.hubCharPrompt.value.trim();
+        if (!name || !prompt) {
+          showToast('Enter a character name and physical/wardrobe prompt.', 'error');
+          return;
+        }
+        const initials = name.slice(0, 2).toUpperCase();
+        const baseRef = state.hubRefDataUrl || makeAvatarSvg('#0f172a', '#0284c7', initials, '#38bdf8');
+        const newChar = {
+          id: 'char-' + Date.now(),
+          name,
+          role,
+          trigger: `${prompt}, ${style}`,
+          approved: true,
+          refs: [
+            baseRef,
+            makeAvatarSvg('#1e1b4b', '#0e7490', 'SIDE', '#22d3ee'),
+            makeAvatarSvg('#090d16', '#312e81', 'FULL', '#818cf8')
+          ]
+        };
+        state.characters.unshift(newChar);
+        saveCharactersToStorage();
+        renderCharacterLocker();
+        renderCharacterHubGrid();
+        el.hubCharName.value = '';
+        el.hubCharRole.value = '';
+        el.hubCharPrompt.value = '';
+        showToast(`Forged 3-angle sheet for ${name}!`, 'success');
+      });
+
+      document.querySelectorAll('.char-hub-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.char-hub-filter').forEach(b => {
+            b.className = 'char-hub-filter px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all cursor-pointer';
+          });
+          btn.className = 'char-hub-filter active px-3 py-1.5 rounded-lg bg-obsidian-800 text-white transition-all cursor-pointer';
+          state.hubFilter = btn.dataset.status;
+          renderCharacterHubGrid();
+        });
+      });
+
+      // Concept Stills Reference Photo Dropzone
+      el.stillDropZone?.addEventListener('click', () => el.stillFileInput?.click());
+      el.stillFileInput?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        state.stillRefDataUrl = await readFileAsDataUrl(file);
+        el.stillRefPreview.src = state.stillRefDataUrl;
+        el.stillRefPreview.classList.remove('hidden');
+        el.stillUploadPlaceholder.classList.add('hidden');
+        el.clearStillRefBtn.classList.remove('hidden');
+        el.stillRefMeta.textContent = file.name;
+        el.stillRefMeta.classList.remove('hidden');
+      });
+
+      el.clearStillRefBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.stillRefDataUrl = null;
+        el.stillRefPreview.classList.add('hidden');
+        el.stillUploadPlaceholder.classList.remove('hidden');
+        el.clearStillRefBtn.classList.add('hidden');
+        el.stillRefMeta.classList.add('hidden');
+      });
+
+      el.useCharPhotoForStillBtn?.addEventListener('click', () => {
+        const activeChar = state.characters.find(c => c.id === state.activeCharacterId);
+        if (activeChar && activeChar.refs?.[0]) {
           state.stillRefDataUrl = activeChar.refs[0];
-          state.stillRefName = `${activeChar.name}-ref.png`;
           el.stillRefPreview.src = state.stillRefDataUrl;
           el.stillRefPreview.classList.remove('hidden');
           el.stillUploadPlaceholder.classList.add('hidden');
           el.clearStillRefBtn.classList.remove('hidden');
-          el.stillRefMeta.textContent = `Character: ${activeChar.name}`;
+          el.stillRefMeta.textContent = `Cast: ${activeChar.name}`;
           el.stillRefMeta.classList.remove('hidden');
-          showToast(`Loaded ${activeChar.name}'s portrait as reference.`, 'success');
         }
       });
 
-      el.stillModelSelect.addEventListener('change', (e) => {
-        const opt = e.target.options[e.target.selectedIndex];
-        state.stillModel = opt.value;
-        state.stillModelName = opt.text;
+      // Img2Vid Keyframe Dropzone
+      el.dropZone?.addEventListener('click', () => el.imageFileInput?.click());
+      el.imageFileInput?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        state.uploadedImageDataUrl = await readFileAsDataUrl(file);
+        el.imagePreview.src = state.uploadedImageDataUrl;
+        el.imagePreview.classList.remove('hidden');
+        el.uploadPlaceholder.classList.add('hidden');
+        el.clearImageBtn.classList.remove('hidden');
+      });
+
+      el.clearImageBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.uploadedImageDataUrl = null;
+        el.imagePreview.classList.add('hidden');
+        el.uploadPlaceholder.classList.remove('hidden');
+        el.clearImageBtn.classList.add('hidden');
+      });
+
+      // Model & Prompt Controls
+      el.providerSelect?.addEventListener('change', (e) => { state.provider = e.target.value; });
+
+      el.stillModelSelect?.addEventListener('change', (e) => {
+        const opt = e.target.selectedOptions[0];
+        state.stillModel = e.target.value;
+        state.stillModelName = opt.textContent.split('(')[0].trim();
         state.stillRate = parseFloat(opt.dataset.rate || '0.08');
-        state.stillFalEndpoint = opt.dataset.falEndpoint || 'fal-ai/nano-banana-2/edit';
-        updateCostEstimate();
+        state.stillEndpoint = opt.dataset.falEndpoint || '';
+        el.stillRateBadge.textContent = `$${state.stillRate.toFixed(2)} / still`;
+        calculateEstimatedCost();
       });
 
-      el.refStrengthSlider.addEventListener('input', (e) => {
-        state.refStrength = parseFloat(e.target.value);
-        el.refStrengthValue.textContent = state.refStrength.toFixed(2);
+      el.modelSelect?.addEventListener('change', (e) => {
+        const opt = e.target.selectedOptions[0];
+        state.model = e.target.value;
+        state.modelName = opt.textContent.split('(')[0].trim();
+        state.ratePerSec = parseFloat(opt.dataset.rate || '0.08');
+        state.falEndpoint = opt.dataset.falEndpoint || '';
+        el.ratePerSecBadge.textContent = `$${state.ratePerSec.toFixed(2)} / sec`;
+        calculateEstimatedCost();
       });
 
-      el.batchBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          el.batchBtns.forEach(b => {
-            b.className = 'batch-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 px-2 text-xs font-medium transition-all';
-          });
-          btn.className = 'batch-btn active bg-cyan-500/15 border border-cyan-400 text-white rounded-xl py-2 px-2 text-xs font-medium transition-all';
-          state.stillBatchCount = parseInt(btn.dataset.count, 10);
-          updateViewportAspect();
-          updateCostEstimate();
-        });
+      el.promptInput?.addEventListener('input', () => {
+        el.charCount.textContent = `${el.promptInput.value.length} / 500`;
       });
 
-      el.lensChips.forEach((chip) => {
-        chip.addEventListener('click', () => {
-          const token = chip.dataset.token;
-          const current = el.promptInput.value.trim();
-          const updated = current ? `${current}, ${token}` : token;
-          el.promptInput.value = updated.slice(0, 500);
+      document.querySelectorAll('.sample-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          el.promptInput.value = pill.dataset.prompt || '';
           el.charCount.textContent = `${el.promptInput.value.length} / 500`;
         });
       });
 
-      // Img2Vid Keyframe Dropzone
-      el.dropZone.addEventListener('click', () => el.imageFileInput.click());
-      el.imageFileInput.addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]);
-      });
-      el.dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        el.dropZone.classList.add('border-forge-500', 'bg-forge-500/10');
-      });
-      el.dropZone.addEventListener('dragleave', () => {
-        el.dropZone.classList.remove('border-forge-500', 'bg-forge-500/10');
-      });
-      el.dropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        el.dropZone.classList.remove('border-forge-500', 'bg-forge-500/10');
-        if (e.dataTransfer.files && e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
-      });
-      el.clearImageBtn.addEventListener('click', clearUploadedImage);
-
-      el.modelSelect.addEventListener('change', (e) => {
-        const opt = e.target.options[e.target.selectedIndex];
-        state.model = opt.value;
-        state.modelName = opt.text;
-        state.ratePerSec = parseFloat(opt.dataset.rate || '0.08');
-        state.falEndpoint = opt.dataset.falEndpoint || 'fal-ai/veo3';
-        updateCostEstimate();
-      });
-
-      el.promptInput.addEventListener('input', () => {
-        el.charCount.textContent = `${el.promptInput.value.length} / 500`;
-      });
-
-      el.samplePills.forEach((pill) => {
-        pill.addEventListener('click', () => {
-          const sample = pill.dataset.prompt;
-          el.promptInput.value = sample;
-          el.charCount.textContent = `${sample.length} / 500`;
-          showToast('Sample prompt loaded.', 'info');
+      document.querySelectorAll('.lens-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const token = chip.dataset.token || '';
+          const cur = el.promptInput.value.trim();
+          el.promptInput.value = cur ? `${cur}, ${token}`.slice(0, 500) : token;
+          el.charCount.textContent = `${el.promptInput.value.length} / 500`;
         });
       });
 
-      el.aspectBtns.forEach((btn) => {
+      el.refStrengthSlider?.addEventListener('input', (e) => {
+        state.refStrength = parseFloat(e.target.value);
+        el.refStrengthValue.textContent = state.refStrength.toFixed(2);
+      });
+
+      document.querySelectorAll('.aspect-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          el.aspectBtns.forEach(b => {
+          document.querySelectorAll('.aspect-btn').forEach(b => {
             b.className = 'aspect-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 px-2 text-xs font-medium flex items-center justify-center gap-2 transition-all';
           });
           btn.className = 'aspect-btn active bg-forge-500/15 border border-forge-500 text-white rounded-xl py-2 px-2 text-xs font-medium flex items-center justify-center gap-2 transition-all';
@@ -2820,59 +2550,65 @@
         });
       });
 
-      el.resBtns.forEach((btn) => {
+      document.querySelectorAll('.batch-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          el.resBtns.forEach(b => {
+          document.querySelectorAll('.batch-btn').forEach(b => {
+            b.className = 'batch-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 px-2 text-xs font-medium transition-all';
+          });
+          btn.className = 'batch-btn active bg-cyan-500/15 border border-cyan-400 text-white rounded-xl py-2 px-2 text-xs font-medium transition-all';
+          state.stillBatchCount = Number(btn.dataset.count || 2);
+          el.generateBtnText.textContent = `Generate ${state.stillBatchCount} Concept Still${state.stillBatchCount > 1 ? 's' : ''}`;
+          calculateEstimatedCost();
+        });
+      });
+
+      document.querySelectorAll('.res-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.res-btn').forEach(b => {
             b.className = 'res-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 px-2 text-xs font-medium transition-all';
           });
           btn.className = 'res-btn active bg-forge-500/15 border border-forge-500 text-white rounded-xl py-2 px-2 text-xs font-medium transition-all';
           state.resolution = btn.dataset.res;
           state.resMultiplier = parseFloat(btn.dataset.mult || '1.0');
           updateViewportAspect();
-          updateCostEstimate();
+          calculateEstimatedCost();
         });
       });
 
-      el.durBtns.forEach((btn) => {
+      document.querySelectorAll('.dur-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          el.durBtns.forEach(b => {
+          document.querySelectorAll('.dur-btn').forEach(b => {
             b.className = 'dur-btn bg-obsidian-800 border border-slate-700/80 text-slate-400 hover:text-slate-200 rounded-xl py-2 text-xs font-mono font-semibold transition-all';
           });
           btn.className = 'dur-btn active bg-forge-500/15 border border-forge-500 text-white rounded-xl py-2 text-xs font-mono font-semibold transition-all';
-          state.duration = parseInt(btn.dataset.dur, 10);
-          updateCostEstimate();
+          state.duration = Number(btn.dataset.dur || 5);
+          el.durationLabel.textContent = `${state.duration} seconds`;
+          calculateEstimatedCost();
         });
       });
 
-      el.audioToggle.addEventListener('change', (e) => {
-        state.nativeAudio = e.target.checked;
-        updateCostEstimate();
+      el.audioToggle?.addEventListener('change', (e) => {
+        state.includeAudio = e.target.checked;
+        calculateEstimatedCost();
       });
 
-      el.generateBtn.addEventListener('click', () => triggerGeneration(false));
-      el.extendClipBtn.addEventListener('click', () => triggerGeneration(true));
-
-      el.copyCurrentPromptBtn.addEventListener('click', () => {
+      // Main Generate CTA & Post-Generation Actions
+      el.generateBtn?.addEventListener('click', () => triggerGeneration(false));
+      el.extendClipBtn?.addEventListener('click', () => triggerGeneration(true));
+      el.copyCurrentPromptBtn?.addEventListener('click', () => {
         if (state.currentClip) copyTextToClipboard(state.currentClip.prompt);
       });
-      el.copyStillPromptBtn.addEventListener('click', () => {
-        copyTextToClipboard(el.stillsPromptText.textContent || '');
+      el.copyStillPromptBtn?.addEventListener('click', () => {
+        if (state.currentStillBatch) copyTextToClipboard(state.currentStillBatch.prompt);
       });
 
-      el.closeLightboxBtn.addEventListener('click', () => el.stillLightboxModal.classList.add('hidden'));
-      el.stillLightboxModal.addEventListener('click', (e) => {
-        if (e.target === el.stillLightboxModal) el.stillLightboxModal.classList.add('hidden');
-      });
-      el.lightboxSendToVideoBtn.addEventListener('click', () => {
-        if (state.lightboxStill) {
-          el.stillLightboxModal.classList.add('hidden');
-          sendStillToVideoPipeline(state.lightboxStill, state.lightboxStill.prompt);
-        }
-      });
+      // Lightbox Modal
+      el.closeLightboxBtn?.addEventListener('click', () => el.stillLightboxModal?.classList.add('hidden'));
 
-      el.galleryFilterBtns.forEach((btn) => {
+      // Gallery Filters & Clear
+      document.querySelectorAll('.gallery-filter-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          el.galleryFilterBtns.forEach(b => {
+          document.querySelectorAll('.gallery-filter-btn').forEach(b => {
             b.className = 'gallery-filter-btn py-1 rounded-lg text-slate-400 hover:text-slate-200 transition-all cursor-pointer';
           });
           btn.className = 'gallery-filter-btn active py-1 rounded-lg bg-obsidian-800 text-white transition-all cursor-pointer';
@@ -2881,116 +2617,52 @@
         });
       });
 
-      el.clearHistoryBtn.addEventListener('click', () => {
-        if (state.history.length === 0) return;
+      el.clearHistoryBtn?.addEventListener('click', () => {
         state.history = [];
         saveHistoryToStorage();
         renderHistoryList();
         showToast('Studio gallery cleared.', 'info');
       });
 
-      if (el.openApiModalBtn) {
-        el.openApiModalBtn.addEventListener('click', () => {
-          if (el.apiKeyInput) el.apiKeyInput.value = state.apiKey;
-          if (el.apiSettingsModal) el.apiSettingsModal.classList.remove('hidden');
-        });
-      }
+      // API Settings Modal
+      el.openApiModalBtn?.addEventListener('click', () => {
+        el.apiKeyInput.value = state.apiKey;
+        el.apiSettingsModal?.classList.remove('hidden');
+      });
+      el.closeApiModalBtn?.addEventListener('click', () => el.apiSettingsModal?.classList.add('hidden'));
+      el.cancelModalBtn?.addEventListener('click', () => el.apiSettingsModal?.classList.add('hidden'));
 
-      const closeModal = () => {
-        if (el.apiSettingsModal) el.apiSettingsModal.classList.add('hidden');
-      };
-      if (el.closeApiModalBtn) el.closeApiModalBtn.addEventListener('click', closeModal);
-      if (el.cancelModalBtn) el.cancelModalBtn.addEventListener('click', closeModal);
-      if (el.apiSettingsModal) {
-        el.apiSettingsModal.addEventListener('click', (e) => {
-          if (e.target === el.apiSettingsModal) closeModal();
-        });
-      }
+      el.toggleKeyVisibilityBtn?.addEventListener('click', () => {
+        el.apiKeyInput.type = el.apiKeyInput.type === 'password' ? 'text' : 'password';
+      });
 
-      if (el.toggleKeyVisibilityBtn && el.apiKeyInput) {
-        el.toggleKeyVisibilityBtn.addEventListener('click', () => {
-          const isPwd = el.apiKeyInput.type === 'password';
-          el.apiKeyInput.type = isPwd ? 'text' : 'password';
-          el.toggleKeyVisibilityBtn.innerHTML = isPwd
-            ? '<i class="fa-regular fa-eye-slash"></i>'
-            : '<i class="fa-regular fa-eye"></i>';
-        });
-      }
+      el.resetDemoBtn?.addEventListener('click', () => {
+        state.credits = 25.00;
+        localStorage.setItem('frameforge_credits', '25.00');
+        updateApiModeUI();
+        showToast('Demo balance reset to $25.00!', 'success');
+      });
 
-      if (el.saveApiKeyBtn && el.apiKeyInput) {
-        el.saveApiKeyBtn.addEventListener('click', () => {
-          state.apiKey = el.apiKeyInput.value.trim();
-          localStorage.setItem('frameforge_api_key', state.apiKey);
-          updateApiModeUI();
-          closeModal();
-          showToast(
-            state.apiKey
-              ? 'Live API key saved. Ready for queue.fal.run & fal.run requests.'
-              : 'Switched to Demo Simulation mode.',
-            'success'
-          );
-        });
-      }
-
-      if (el.resetDemoBtn) {
-        el.resetDemoBtn.addEventListener('click', () => {
-          state.credits = 25.00;
-          localStorage.setItem('frameforge_credits', '25.00');
-          updateApiModeUI();
-          showToast('Demo simulation balance reset to $25.00.', 'success');
-        });
-      }
-
-      // Top Navigation Page Switcher & Character Hub Events
-      if (el.navStudioViewBtn) {
-        el.navStudioViewBtn.addEventListener('click', () => switchWorkspacePage('studio'));
-      }
-      if (el.navCharacterHubBtn) {
-        el.navCharacterHubBtn.addEventListener('click', () => switchWorkspacePage('character-hub'));
-      }
-      if (el.hubOpenNewCharBtn) {
-        el.hubOpenNewCharBtn.addEventListener('click', () => openNewCharacterModalWithImage(null, ''));
-      }
-      if (el.hubGenerateCharBtn) {
-        el.hubGenerateCharBtn.addEventListener('click', generateThreeAngleCharacterSheet);
-      }
-      if (el.hubRefFileInput) {
-        el.hubRefFileInput.addEventListener('change', (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            state.hubRefDataUrl = ev.target.result;
-            el.hubRefThumb.src = ev.target.result;
-            el.hubRefThumb.classList.remove('hidden');
-            el.hubRefStatusText.textContent = `Loaded: ${file.name.slice(0, 22)}`;
-          };
-          reader.readAsDataURL(file);
-        });
-      }
-      el.charHubFilters.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          el.charHubFilters.forEach(b => {
-            b.className = 'char-hub-filter px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all cursor-pointer';
-          });
-          btn.className = 'char-hub-filter active px-3 py-1.5 rounded-lg bg-obsidian-800 text-white transition-all cursor-pointer';
-          state.charHubFilter = btn.dataset.status;
-          renderCharacterHubGrid();
-        });
+      el.saveApiKeyBtn?.addEventListener('click', () => {
+        state.apiKey = el.apiKeyInput.value.trim();
+        localStorage.setItem('frameforge_api_key', state.apiKey);
+        updateApiModeUI();
+        el.apiSettingsModal?.classList.add('hidden');
+        showToast(state.apiKey ? 'Live fal.ai API key saved!' : 'Switched to Demo Simulation Mode.', 'success');
       });
     }
 
     function initStudio() {
       loadCharactersFromStorage();
       loadHistoryFromStorage();
+      renderCharacterLocker();
+      renderHistoryList();
       updateApiModeUI();
-      updateViewportAspect();
-      updateCostEstimate();
-      switchStudioMode(state.mode);
+      calculateEstimatedCost();
       bindEvents();
     }
 
-    window.addEventListener('DOMContentLoaded', initStudio);
+    document.addEventListener('DOMContentLoaded', initStudio);
   </script>
 </body>
 </html>
