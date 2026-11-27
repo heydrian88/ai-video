@@ -1041,119 +1041,102 @@
   <!-- Application Logic -->
   <script>
     /**
-     * FRAMEFORGE AI - Video & Concept Stills Generation Studio
+     * Global application state & element references store
      */
-
-    let activeProceduralAnimId = null;
-
-    function makeAvatarSvg(bg1, bg2, initials, accent) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
-        <defs>
-          <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="${bg1}"/>
-            <stop offset="100%" stop-color="${bg2}"/>
-          </linearGradient>
-        </defs>
-        <rect width="400" height="400" fill="url(#g)"/>
-        <circle cx="200" cy="155" r="68" fill="${accent}" fill-opacity="0.25" stroke="${accent}" stroke-width="3"/>
-        <path d="M90 365 C90 275, 310 275, 310 365" fill="${accent}" fill-opacity="0.2" stroke="${accent}" stroke-width="3"/>
-        <text x="200" y="172" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="44" font-weight="700">${initials}</text>
-      </svg>`;
-      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-    }
-
     const DEFAULT_CHARACTERS = [
       {
-        id: 'char-maya',
-        name: 'Maya Lin',
-        role: 'Cyberpunk Courier',
-        trigger: '26-year-old East Asian woman with silver asymmetrical bob haircut, glowing cyan iris, matte black tactical rain jacket',
+        id: 'char-1',
+        name: 'Maya',
+        role: 'Sci-Fi Courier',
+        trigger: '28-year-old Filipina woman, short bob haircut, glowing cyan iris, yellow rain jacket, detailed cinematic face',
         approved: true,
         refs: [
-          makeAvatarSvg('#0f172a', '#0e7490', 'ML', '#22d3ee'),
-          makeAvatarSvg('#1e1b4b', '#155e75', 'SIDE', '#38bdf8'),
-          makeAvatarSvg('#090d16', '#164e63', 'FULL', '#67e8f9')
+          'https://placehold.co/400x400/0f172a/38bdf8?text=Maya+Front',
+          'https://placehold.co/400x400/1e1b4b/22d3ee?text=Maya+Side',
+          'https://placehold.co/400x400/090d16/818cf8?text=Maya+Full'
         ]
       },
       {
-        id: 'char-kaelen',
-        name: 'Kaelen Vance',
-        role: 'Orbital Ranger',
-        trigger: '34-year-old rugged man with short dark beard, weathered crimson flight jacket, scarred eyebrow, cinematic lighting',
+        id: 'char-2',
+        name: 'Kaelen',
+        role: 'Starfighter Pilot',
+        trigger: '32-year-old male pilot, stubble beard, flight helmet tucked under arm, weathered leather flight jacket',
         approved: true,
         refs: [
-          makeAvatarSvg('#1c1917', '#7f1d1d', 'KV', '#f87171'),
-          makeAvatarSvg('#292524', '#991b1b', 'SIDE', '#fca5a5'),
-          makeAvatarSvg('#0c0a09', '#7f1d1d', 'FULL', '#ef4444')
+          'https://placehold.co/400x400/1c1917/fb923c?text=Kaelen+Front',
+          'https://placehold.co/400x400/292524/fde047?text=Kaelen+Side',
+          'https://placehold.co/400x400/0c0a09/ea580c?text=Kaelen+Full'
         ]
       },
       {
-        id: 'char-lyra',
+        id: 'char-3',
         name: 'Lyra-7',
         role: 'Synthetic Android',
-        trigger: 'Porcelain-skinned humanoid android with subtle gold circuit seams, iridescent visor, sleek white minimalist coat',
+        trigger: 'Androgynous android with porcelain ceramic skin, etched circuit patterns along temples, amber optical glow',
         approved: true,
         refs: [
-          makeAvatarSvg('#1e1b4b', '#4338ca', 'L7', '#a5b4fc'),
-          makeAvatarSvg('#0f172a', '#3730a3', 'SIDE', '#818cf8'),
-          makeAvatarSvg('#090d16', '#312e81', 'FULL', '#c7d2fe')
+          'https://placehold.co/400x400/312e81/c084fc?text=Lyra+Front',
+          'https://placehold.co/400x400/1e1b4b/e879f9?text=Lyra+Side',
+          'https://placehold.co/400x400/0f172a/a855f7?text=Lyra+Full'
         ]
       }
     ];
 
     const state = {
-      activeView: 'studio',
-      mode: 'text2vid',
+      workspaceView: 'studio', // 'studio' | 'hub'
+      mode: 'text2vid', // 'stills' | 'text2vid' | 'img2vid'
       provider: 'fal',
       apiKey: localStorage.getItem('frameforge_api_key') || '',
       credits: parseFloat(localStorage.getItem('frameforge_credits') || '25.00'),
       model: 'veo-3.1',
-      modelName: 'Veo 3.1 (Cinematic + Audio)',
+      modelName: 'Veo 3.1',
       ratePerSec: 0.08,
       falEndpoint: 'fal-ai/veo3',
       stillModel: 'nano-banana-2',
       stillModelName: 'Nano Banana 2',
       stillRate: 0.08,
       stillEndpoint: 'fal-ai/nano-banana-2/edit',
-      refStrength: 0.72,
-      stillBatchCount: 2,
-      stillRefDataUrl: null,
-      uploadedImageDataUrl: null,
       aspectRatio: '16:9',
       resolution: '720p',
       resMultiplier: 1.0,
       duration: 5,
+      stillBatchCount: 2,
       includeAudio: true,
+      refStrength: 0.72,
       isGenerating: false,
-      characters: [],
-      activeCharacterId: null,
-      hubFilter: 'all',
+      uploadedImageDataUrl: null,
+      stillRefDataUrl: null,
       hubRefDataUrl: null,
       draftCharRefs: [null, null, null],
+      activeCharacterId: null,
+      characters: [...DEFAULT_CHARACTERS],
       history: [],
       galleryFilter: 'all',
+      hubFilter: 'all',
       currentClip: null,
       currentStillBatch: null
     };
 
+    let activeProceduralAnimId = null;
+
     const el = {
+      toastContainer: document.getElementById('toastContainer'),
       navStudioViewBtn: document.getElementById('navStudioViewBtn'),
       navCharacterHubBtn: document.getElementById('navCharacterHubBtn'),
-      approvedCharCountPill: document.getElementById('approvedCharCountPill'),
       studioWorkspaceView: document.getElementById('studioWorkspaceView'),
       characterHubView: document.getElementById('characterHubView'),
+      approvedCharCountPill: document.getElementById('approvedCharCountPill'),
+      openGuideModalBtn: document.getElementById('openGuideModalBtn'),
+      stepGuideModal: document.getElementById('stepGuideModal'),
+      closeGuideModalBtn: document.getElementById('closeGuideModalBtn'),
+      gotItCloseGuideBtn: document.getElementById('gotItCloseGuideBtn'),
       workflowGuideBanner: document.getElementById('workflowGuideBanner'),
-      bannerOpenFullGuideBtn: document.getElementById('bannerOpenFullGuideBtn'),
       dismissWorkflowBannerBtn: document.getElementById('dismissWorkflowBannerBtn'),
+      bannerOpenFullGuideBtn: document.getElementById('bannerOpenFullGuideBtn'),
       quickStep1Btn: document.getElementById('quickStep1Btn'),
       quickStep2Btn: document.getElementById('quickStep2Btn'),
       quickStep3Btn: document.getElementById('quickStep3Btn'),
       quickStep4Btn: document.getElementById('quickStep4Btn'),
-      openGuideModalBtn: document.getElementById('openGuideModalBtn'),
-      emptyStageOpenGuideBtn: document.getElementById('emptyStageOpenGuideBtn'),
-      stepGuideModal: document.getElementById('stepGuideModal'),
-      closeGuideModalBtn: document.getElementById('closeGuideModalBtn'),
-      gotItCloseGuideBtn: document.getElementById('gotItCloseGuideBtn'),
       providerSelect: document.getElementById('providerSelect'),
       openApiModalBtn: document.getElementById('openApiModalBtn'),
       modeStatusDot: document.getElementById('modeStatusDot'),
@@ -1163,10 +1146,10 @@
       tabTextToVideo: document.getElementById('tabTextToVideo'),
       tabImageToVideo: document.getElementById('tabImageToVideo'),
       characterLockerStrip: document.getElementById('characterLockerStrip'),
+      openNewCharModalBtn: document.getElementById('openNewCharModalBtn'),
       activeCharBanner: document.getElementById('activeCharBanner'),
       activeCharName: document.getElementById('activeCharName'),
       unlockCharBtn: document.getElementById('unlockCharBtn'),
-      openNewCharModalBtn: document.getElementById('openNewCharModalBtn'),
       conceptStillsUploadContainer: document.getElementById('conceptStillsUploadContainer'),
       useCharPhotoForStillBtn: document.getElementById('useCharPhotoForStillBtn'),
       clearStillRefBtn: document.getElementById('clearStillRefBtn'),
@@ -1182,14 +1165,14 @@
       uploadPlaceholder: document.getElementById('uploadPlaceholder'),
       imagePreview: document.getElementById('imagePreview'),
       stillModelContainer: document.getElementById('stillModelContainer'),
-      stillModelSelect: document.getElementById('stillModelSelect'),
       stillRateBadge: document.getElementById('stillRateBadge'),
+      stillModelSelect: document.getElementById('stillModelSelect'),
       videoModelContainer: document.getElementById('videoModelContainer'),
-      modelSelect: document.getElementById('modelSelect'),
       ratePerSecBadge: document.getElementById('ratePerSecBadge'),
+      modelSelect: document.getElementById('modelSelect'),
       promptFieldLabel: document.getElementById('promptFieldLabel'),
-      promptInput: document.getElementById('promptInput'),
       charCount: document.getElementById('charCount'),
+      promptInput: document.getElementById('promptInput'),
       cinematicPresetChips: document.getElementById('cinematicPresetChips'),
       videoSamplePills: document.getElementById('videoSamplePills'),
       stillStrengthContainer: document.getElementById('stillStrengthContainer'),
@@ -1203,12 +1186,14 @@
       generateBtn: document.getElementById('generateBtn'),
       generateBtnIcon: document.getElementById('generateBtnIcon'),
       generateBtnText: document.getElementById('generateBtnText'),
+      viewportLiveDot: document.getElementById('viewportLiveDot'),
       viewportStageTitle: document.getElementById('viewportStageTitle'),
       viewportRatioTag: document.getElementById('viewportRatioTag'),
       activeJobHeaderBadge: document.getElementById('activeJobHeaderBadge'),
       jobIdDisplay: document.getElementById('jobIdDisplay'),
       aspectFrameWrapper: document.getElementById('aspectFrameWrapper'),
       emptyStageState: document.getElementById('emptyStageState'),
+      emptyStageOpenGuideBtn: document.getElementById('emptyStageOpenGuideBtn'),
       generatingStageState: document.getElementById('generatingStageState'),
       jobStageBadge: document.getElementById('jobStageBadge'),
       jobStageTitle: document.getElementById('jobStageTitle'),
@@ -1251,8 +1236,8 @@
       hubGenerateCharBtn: document.getElementById('hubGenerateCharBtn'),
       characterHubGrid: document.getElementById('characterHubGrid'),
       stillLightboxModal: document.getElementById('stillLightboxModal'),
-      lightboxTitle: document.getElementById('lightboxTitle'),
       closeLightboxBtn: document.getElementById('closeLightboxBtn'),
+      lightboxTitle: document.getElementById('lightboxTitle'),
       lightboxImg: document.getElementById('lightboxImg'),
       lightboxPrompt: document.getElementById('lightboxPrompt'),
       lightboxSendToVideoBtn: document.getElementById('lightboxSendToVideoBtn'),
@@ -1274,155 +1259,231 @@
       saveApiKeyBtn: document.getElementById('saveApiKeyBtn')
     };
 
+    /**
+     * Helper to show non-blocking toast notifications
+     */
     function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      if (!container) return;
+      if (!el.toastContainer) return;
       const toast = document.createElement('div');
-      const colors = {
-        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
-        error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
-        info: 'bg-obsidian-800/95 border-forge-500/40 text-slate-100'
-      };
-      const icons = {
-        success: 'fa-circle-check text-emerald-400',
-        error: 'fa-circle-exclamation text-rose-400',
-        info: 'fa-circle-info text-cyan-400'
-      };
-      toast.className = `pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
-      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span class="flex-1">${message}</span>`;
-      container.appendChild(toast);
+      const isErr = type === 'error';
+      toast.className = `pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-xs shadow-xl transition-all ${
+        isErr 
+          ? 'bg-rose-950/95 border-rose-500/40 text-rose-200' 
+          : 'bg-obsidian-900/95 border-cyan-500/40 text-cyan-200'
+      }`;
+      toast.innerHTML = `
+        <div class="flex items-center gap-2">
+          <i class="fa-solid ${isErr ? 'fa-circle-exclamation text-rose-400' : 'fa-circle-check text-cyan-400'} text-sm"></i>
+          <span>${message}</span>
+        </div>
+      `;
+      el.toastContainer.appendChild(toast);
       setTimeout(() => {
         toast.style.opacity = '0';
-        toast.style.transform = 'translateY(6px)';
         setTimeout(() => toast.remove(), 300);
-      }, 3200);
+      }, 3500);
     }
 
     function copyTextToClipboard(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
       try {
         document.execCommand('copy');
-        showToast('Prompt copied to clipboard!', 'success');
+        showToast('Copied prompt to clipboard!', 'success');
       } catch (e) {
-        showToast('Unable to copy prompt', 'error');
+        showToast('Failed to copy to clipboard', 'error');
       }
-      document.body.removeChild(ta);
+      document.body.removeChild(textarea);
     }
 
-    function calculateEstimatedCost() {
-      if (state.mode === 'stills') {
-        const total = state.stillRate * state.stillBatchCount;
-        el.estimatedCostBadge.textContent = `$${total.toFixed(2)}`;
-        return Number(total.toFixed(2));
-      }
-      let base = state.ratePerSec * state.duration * state.resMultiplier;
-      if (state.includeAudio) base *= 1.2;
-      const total = Math.max(0.05, base);
-      el.estimatedCostBadge.textContent = `$${total.toFixed(2)}`;
-      return Number(total.toFixed(2));
+    function makeAvatarSvg(bgHex, fgHex, initials, accentHex) {
+      return `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><rect width="200" height="200" fill="${bgHex}"/><circle cx="100" cy="75" r="35" fill="${fgHex}"/><path d="M40 170 C40 130 70 120 100 120 C130 120 160 130 160 170 Z" fill="${fgHex}"/><circle cx="100" cy="100" r="95" fill="none" stroke="${accentHex}" stroke-width="6"/><text x="100" y="185" text-anchor="middle" fill="${accentHex}" font-family="monospace" font-size="20" font-weight="bold">${initials}</text></svg>`;
     }
 
-    function updateApiModeUI() {
-      el.creditBalanceDisplay.textContent = `$${state.credits.toFixed(2)}`;
-      if (state.apiKey && state.apiKey.trim().length > 4) {
-        el.modeStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]';
-        el.modeStatusText.className = 'text-xs font-semibold text-emerald-300';
-        el.modeStatusText.textContent = 'Live Cloud API';
-      } else {
-        el.modeStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]';
-        el.modeStatusText.className = 'text-xs font-semibold text-amber-300';
-        el.modeStatusText.textContent = 'Demo Simulation';
-      }
-    }
-
-    function switchWorkspaceView(viewName) {
-      state.activeView = viewName;
-      if (viewName === 'hub') {
-        el.studioWorkspaceView.classList.add('hidden');
-        el.characterHubView.classList.remove('hidden');
-        el.characterHubView.classList.add('flex');
-        el.navCharacterHubBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-forge-600 text-white shadow-sm transition-all flex items-center gap-1.5 cursor-pointer';
-        el.navStudioViewBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer';
-        renderCharacterHubGrid();
-      } else {
+    function switchWorkspaceView(view) {
+      state.workspaceView = view;
+      if (view === 'studio') {
+        el.studioWorkspaceView.classList.remove('hidden');
+        el.studioWorkspaceView.classList.add('grid');
         el.characterHubView.classList.add('hidden');
         el.characterHubView.classList.remove('flex');
-        el.studioWorkspaceView.classList.remove('hidden');
         el.navStudioViewBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-forge-600 text-white shadow-sm transition-all flex items-center gap-1.5 cursor-pointer';
         el.navCharacterHubBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer';
+      } else {
+        el.studioWorkspaceView.classList.add('hidden');
+        el.studioWorkspaceView.classList.remove('grid');
+        el.characterHubView.classList.remove('hidden');
+        el.characterHubView.classList.add('flex');
+        el.navStudioViewBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer';
+        el.navCharacterHubBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white shadow-sm transition-all flex items-center gap-1.5 cursor-pointer';
+        renderCharacterHubGrid();
       }
     }
 
     function switchGenerationMode(newMode) {
       state.mode = newMode;
-      const tabs = [
-        { btn: el.tabConceptStills, id: 'stills' },
-        { btn: el.tabTextToVideo, id: 'text2vid' },
-        { btn: el.tabImageToVideo, id: 'img2vid' }
-      ];
-      tabs.forEach(t => {
-        if (t.id === newMode) {
-          t.btn.className = 'mode-tab active py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 bg-forge-600 text-white shadow-md shadow-forge-600/20';
-        } else {
-          t.btn.className = 'mode-tab py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200';
-        }
+      [el.tabConceptStills, el.tabTextToVideo, el.tabImageToVideo].forEach(btn => {
+        if (btn) btn.className = 'mode-tab py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200';
       });
 
-      const isStills = newMode === 'stills';
-      const isImg2Vid = newMode === 'img2vid';
-
-      el.conceptStillsUploadContainer.classList.toggle('hidden', !isStills);
-      el.conceptStillsUploadContainer.classList.toggle('flex', isStills);
-      el.stillModelContainer.classList.toggle('hidden', !isStills);
-      el.stillModelContainer.classList.toggle('flex', isStills);
-      el.cinematicPresetChips.classList.toggle('hidden', !isStills);
-      el.cinematicPresetChips.classList.toggle('flex', isStills);
-      el.stillStrengthContainer.classList.toggle('hidden', !isStills);
-      el.stillStrengthContainer.classList.toggle('flex', isStills);
-      el.stillBatchContainer.classList.toggle('hidden', !isStills);
-      el.stillBatchContainer.classList.toggle('flex', isStills);
-
-      el.imageUploadContainer.classList.toggle('hidden', !isImg2Vid);
-      el.imageUploadContainer.classList.toggle('flex', isImg2Vid);
-
-      el.videoModelContainer.classList.toggle('hidden', isStills);
-      el.videoModelContainer.classList.toggle('flex', !isStills);
-      el.videoSamplePills.classList.toggle('hidden', isStills);
-      el.videoSamplePills.classList.toggle('flex', !isStills);
-      el.videoOnlySettings.classList.toggle('hidden', isStills);
-      el.videoOnlySettings.classList.toggle('flex', !isStills);
-
-      if (isStills) {
-        el.promptFieldLabel.textContent = 'Concept Scene & Lighting Prompt';
+      if (newMode === 'stills') {
+        if (el.tabConceptStills) el.tabConceptStills.className = 'mode-tab active py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 bg-cyan-600 text-white shadow-md shadow-cyan-600/20';
+        el.conceptStillsUploadContainer.classList.remove('hidden');
+        el.conceptStillsUploadContainer.classList.add('flex');
+        el.imageUploadContainer.classList.add('hidden');
+        el.stillModelContainer.classList.remove('hidden');
+        el.stillModelContainer.classList.add('flex');
+        el.videoModelContainer.classList.add('hidden');
+        el.cinematicPresetChips.classList.remove('hidden');
+        el.cinematicPresetChips.classList.add('flex');
+        el.videoSamplePills.classList.add('hidden');
+        el.stillStrengthContainer.classList.remove('hidden');
+        el.stillStrengthContainer.classList.add('flex');
+        el.stillBatchContainer.classList.remove('hidden');
+        el.stillBatchContainer.classList.add('flex');
+        el.videoOnlySettings.classList.add('hidden');
         el.generateBtnText.textContent = `Generate ${state.stillBatchCount} Concept Still${state.stillBatchCount > 1 ? 's' : ''}`;
-        el.generateBtnIcon.className = 'fa-solid fa-camera-retro';
-      } else {
-        el.promptFieldLabel.textContent = 'Visual & Camera Motion Prompt';
+        el.promptFieldLabel.textContent = 'Concept Prompt & Style';
+      } else if (newMode === 'text2vid') {
+        if (el.tabTextToVideo) el.tabTextToVideo.className = 'mode-tab active py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 bg-forge-600 text-white shadow-md shadow-forge-600/20';
+        el.conceptStillsUploadContainer.classList.add('hidden');
+        el.imageUploadContainer.classList.add('hidden');
+        el.stillModelContainer.classList.add('hidden');
+        el.videoModelContainer.classList.remove('hidden');
+        el.videoModelContainer.classList.add('flex');
+        el.cinematicPresetChips.classList.add('hidden');
+        el.videoSamplePills.classList.remove('hidden');
+        el.videoSamplePills.classList.add('flex');
+        el.stillStrengthContainer.classList.add('hidden');
+        el.stillBatchContainer.classList.add('hidden');
+        el.videoOnlySettings.classList.remove('hidden');
         el.generateBtnText.textContent = 'Generate Video';
-        el.generateBtnIcon.className = 'fa-solid fa-wand-magic-sparkles';
+        el.promptFieldLabel.textContent = 'Visual Prompt';
+      } else {
+        if (el.tabImageToVideo) el.tabImageToVideo.className = 'mode-tab active py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5 bg-forge-600 text-white shadow-md shadow-forge-600/20';
+        el.conceptStillsUploadContainer.classList.add('hidden');
+        el.imageUploadContainer.classList.remove('hidden');
+        el.imageUploadContainer.classList.add('flex');
+        el.stillModelContainer.classList.add('hidden');
+        el.videoModelContainer.classList.remove('hidden');
+        el.videoModelContainer.classList.add('flex');
+        el.cinematicPresetChips.classList.add('hidden');
+        el.videoSamplePills.classList.remove('hidden');
+        el.videoSamplePills.classList.add('flex');
+        el.stillStrengthContainer.classList.add('hidden');
+        el.stillBatchContainer.classList.add('hidden');
+        el.videoOnlySettings.classList.remove('hidden');
+        el.generateBtnText.textContent = 'Generate Video';
+        el.promptFieldLabel.textContent = 'Visual Prompt & Motion';
       }
-
-      updateViewportAspect();
       calculateEstimatedCost();
     }
 
-    function updateViewportAspect() {
-      el.viewportRatioTag.textContent = state.mode === 'stills'
-        ? `${state.aspectRatio} • Stills`
-        : `${state.aspectRatio} • ${state.resolution}`;
-      el.aspectFrameWrapper.classList.remove('aspect-video', 'aspect-[9/16]', 'aspect-square', 'max-w-[300px]', 'max-w-[440px]');
-      if (state.aspectRatio === '16:9') {
-        el.aspectFrameWrapper.classList.add('aspect-video');
-      } else if (state.aspectRatio === '9:16') {
-        el.aspectFrameWrapper.classList.add('aspect-[9/16]', 'max-w-[300px]');
-      } else if (state.aspectRatio === '1:1') {
-        el.aspectFrameWrapper.classList.add('aspect-square', 'max-w-[440px]');
+    function calculateEstimatedCost() {
+      let cost = 0;
+      if (state.mode === 'stills') {
+        cost = state.stillRate * state.stillBatchCount;
+      } else {
+        const audioAddon = state.includeAudio ? 0.20 : 0.0;
+        cost = (state.ratePerSec * state.duration * state.resMultiplier) + audioAddon;
       }
+      if (el.estimatedCostBadge) {
+        el.estimatedCostBadge.textContent = `$${cost.toFixed(2)}`;
+      }
+      return parseFloat(cost.toFixed(2));
+    }
+
+    function updateApiModeUI() {
+      if (state.apiKey && state.apiKey.length > 5) {
+        el.modeStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]';
+        el.modeStatusText.textContent = 'Live Cloud API';
+        el.modeStatusText.className = 'text-xs font-semibold text-emerald-300';
+        el.creditBalanceDisplay.textContent = 'Active (fal.ai)';
+      } else {
+        el.modeStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]';
+        el.modeStatusText.textContent = 'Demo Simulation';
+        el.modeStatusText.className = 'text-xs font-semibold text-amber-300';
+        el.creditBalanceDisplay.textContent = `$${state.credits.toFixed(2)}`;
+      }
+    }
+
+    function updateViewportAspect() {
+      if (!el.aspectFrameWrapper) return;
+      el.aspectFrameWrapper.className = 'relative w-full max-w-full rounded-xl overflow-hidden bg-obsidian-900/90 border border-slate-700/60 shadow-2xl flex items-center justify-center transition-all duration-300 ' + 
+        (state.aspectRatio === '9:16' ? 'aspect-[9/16] max-h-[560px]' : (state.aspectRatio === '1:1' ? 'aspect-square max-h-[500px]' : 'aspect-video max-h-[520px]'));
+    }
+
+    /**
+     * Calls Gemini 3.1 Flash Image (gemini-3.1-flash-image) to synthesize a real AI visual
+     * matching the user's prompt (and optional reference image), with exponential backoff.
+     */
+    async function generateRealAiSceneImage(promptText, aspectRatio, referenceDataUrl = null) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+
+      const validRatios = ["16:9", "9:16", "1:1", "4:3", "3:4"];
+      const safeRatio = validRatios.includes(aspectRatio) ? aspectRatio : "16:9";
+
+      const parts = [
+        {
+          text: `Cinematic film still, photorealistic, high detail, dramatic lighting, ${promptText}`
+        }
+      ];
+
+      if (referenceDataUrl && referenceDataUrl.startsWith("data:image/")) {
+        const match = referenceDataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+        if (match) {
+          parts.push({
+            inlineData: {
+              mimeType: match[1],
+              data: match[2]
+            }
+          });
+        }
+      }
+
+      const payload = {
+        contents: [{ role: "user", parts }],
+        generationConfig: {
+          responseModalities: ["IMAGE"],
+          imageConfig: { aspectRatio: safeRatio }
+        }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if (attempt < delays.length && (response.status === 429 || response.status >= 500)) {
+              await new Promise(r => setTimeout(r, delays[attempt]));
+              continue;
+            }
+            return null;
+          }
+
+          const result = await response.json();
+          const imgPart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+          if (imgPart?.inlineData?.data) {
+            return `data:${imgPart.inlineData.mimeType || "image/png"};base64,${imgPart.inlineData.data}`;
+          }
+          return null;
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+          } else {
+            return null;
+          }
+        }
+      }
+      return null;
     }
 
     /**
@@ -1785,18 +1846,38 @@
     }
 
     async function handleConceptStillsGeneration(jobId, effectivePrompt, displayPrompt, cost, activeChar) {
-      await runSimulatedQueueStages();
+      el.jobStageBadge.textContent = 'Synthesizing';
+      el.jobStageTitle.textContent = 'Generating Real AI Concept Stills...';
+      el.jobStageSubtitle.textContent = 'Rendering photorealistic frames via Gemini 3.1 Flash Image';
+      el.jobProgressBar.style.width = '35%';
+
       const refSrc = state.stillRefDataUrl || (activeChar && activeChar.refs ? activeChar.refs[0] : null);
       const stills = [];
 
+      const cameraAngles = [
+        'wide establishing shot, cinematic composition',
+        'medium close-up portrait, shallow depth of field',
+        'low-angle dramatic tracking perspective',
+        'over-the-shoulder atmospheric cinematic frame'
+      ];
+
       for (let i = 0; i < state.stillBatchCount; i++) {
-        const imageUrl = await synthesizeConceptStillDataUrl(effectivePrompt, state.aspectRatio, refSrc, i);
+        el.jobProgressBar.style.width = `${Math.min(90, 35 + Math.round(((i + 1) / state.stillBatchCount) * 55))}%`;
+        const anglePrompt = `${effectivePrompt}, ${cameraAngles[i % cameraAngles.length]}`;
+        let imageUrl = await generateRealAiSceneImage(anglePrompt, state.aspectRatio, refSrc);
+
+        if (!imageUrl) {
+          imageUrl = await synthesizeConceptStillDataUrl(effectivePrompt, state.aspectRatio, refSrc, i);
+        }
+
         stills.push({
           id: `${jobId}-S${i + 1}`,
           imageUrl,
           label: `Still #${i + 1} (${state.stillModelName})`
         });
       }
+
+      el.jobProgressBar.style.width = '100%';
 
       if (!state.apiKey) {
         state.credits = Math.max(0, Number((state.credits - cost).toFixed(2)));
@@ -1911,15 +1992,29 @@
       if (state.apiKey && state.provider === 'fal') {
         finalVideoUrl = await executeLiveFalQueueGeneration(effectivePrompt);
       } else {
-        await runSimulatedQueueStages();
-        const refImg = state.uploadedImageDataUrl || (activeChar && activeChar.refs ? activeChar.refs[0] : null);
+        el.jobStageBadge.textContent = 'AI Keyframe';
+        el.jobStageTitle.textContent = 'Synthesizing AI Scene From Your Prompt...';
+        el.jobStageSubtitle.textContent = 'Generating high-detail visual keyframe before camera animation';
+        el.jobProgressBar.style.width = '30%';
+        el.stepGpu.classList.add('text-cyan-400', 'font-semibold');
+
+        const userRefImg = state.uploadedImageDataUrl || (activeChar && activeChar.refs ? activeChar.refs[0] : null);
+        const aiGeneratedSceneImg = await generateRealAiSceneImage(effectivePrompt, state.aspectRatio, userRefImg);
+
+        el.jobStageBadge.textContent = 'Animating';
+        el.jobStageTitle.textContent = 'Applying Cinematic Camera Motion...';
+        el.jobStageSubtitle.textContent = 'Encoding smooth dolly zoom & atmospheric motion vectors';
+        el.jobProgressBar.style.width = '72%';
+        el.stepRender.classList.add('text-cyan-400', 'font-semibold');
+
         const synthesized = await synthesizeProceduralVideoBlob(
           effectivePrompt,
           state.aspectRatio,
           state.duration,
-          refImg,
+          aiGeneratedSceneImg || userRefImg,
           activeChar ? activeChar.name : null
         );
+        el.jobProgressBar.style.width = '100%';
         finalVideoUrl = synthesized.url;
         isCanvasFallback = synthesized.isCanvasFallback;
         renderOptions = synthesized.renderOptions;
